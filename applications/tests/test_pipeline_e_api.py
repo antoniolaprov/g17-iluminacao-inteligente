@@ -94,3 +94,17 @@ def test_api_rota(cliente):
     r = cliente.get("/rota?dist_s1=3&hora=21").json()
     assert r["direcao_provavel"] in ("esquerda", "direita")
     assert abs(sum(r["probabilidades"].values()) - 1) < 1e-3
+
+
+def test_api_explicacoes_e_avaliacao(pipeline_rodado, cliente):
+    r = cliente.get("/explicacoes?limite=5")
+    assert r.status_code == 200
+    explicacoes = r.json()["explicacoes"]
+    assert len(explicacoes) == 5 and all("resumo" in e for e in explicacoes)
+    com_previsao = [e for e in explicacoes if e["prob_falha_14d"] is not None]
+    assert com_previsao and all(f["contribuicao"] > 0 for f in com_previsao[0]["aumentam"])
+    uma = cliente.get(f"/luminarias/{explicacoes[0]['id_luminaria']}/explicacao")
+    assert uma.status_code == 200 and uma.json()["id_luminaria"] == explicacoes[0]["id_luminaria"]
+    av = cliente.get("/manutencao/avaliacao").json()
+    assert "execucoes" not in av and {"destaque", "resumo"} <= set(av)
+    assert av["destaque"]["reducao_noites_apagadas_preditiva_pct"] > av["destaque"]["reducao_noites_apagadas_aleatoria_pct"]

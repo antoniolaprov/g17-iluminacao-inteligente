@@ -37,7 +37,7 @@ que tinha virado um modelo de risco por bairro com os chamados da Emlurb. Esse m
 
 | Verificação | Resultado |
 |---|---|
-| Testes automáticos (`applications/tests/`) | 32 passando, incluindo o teste de segurança da dimerização |
+| Testes automáticos (`applications/tests/`) | 89 passando (28/11), incluindo o teste de segurança da dimerização; também no GitHub Actions a cada push |
 | Fluxo ao vivo no Docker | parque → MQTT → ingestor → PostgreSQL → pipeline → API → painel do gestor, rodando |
 | DAGs no Airflow | `g17_falha_14d` (validar → prever → priorizar → dimerizar), `g17_falha_14d_treino` (garantir histórico → treinar → rodar pipeline) e `g17_risco_bairro` (com a nova tarefa `treinar_anomalia`): runs verdes |
 | Modelo de falha (teste) | XGBoost calibrado: PR-AUC 0,071 (regras 0,020 e 0,038; aleatório 0,010), ROC-AUC 0,77, precision@10 0,12, recall@10 0,23, Brier 0,010. Em três treinos no mesmo dia a PR-AUC de teste variou de 0,067 a 0,098, sempre acima dos baselines |
@@ -45,6 +45,8 @@ que tinha virado um modelo de risco por bairro com os chamados da Emlurb. Esse m
 | Score CPTED | CR = 0,008; ranking estável com ±20% nos pesos (Spearman ≥ 0,98, top-20 ≥ 80%) |
 | Dimerização | 6.000 comandos, 0 violações; economia de 27% por noite |
 | Coerência do simulador com a Emlurb | taxa de 2,46% ao mês (real: 2,39%); sazonalidade com correlação de 0,74 |
+| **Hipótese de sucesso da funcionalidade 2** ("reduzir o período em que vias permanecem sem iluminação") | **Confirmada na simulação (28/11):** com 10 trocas preventivas por quinzena guiadas pelo modelo, −50% de noites de luminária apagada em relação à manutenção reativa; a mesma quantidade de trocas ao acaso dá −16%. Em 5 parques que o modelo nunca viu (`avaliar_manutencao.py`) |
+| Explicabilidade das previsões | Cada previsão mostra os fatores que mais pesam (contribuições SHAP do XGBoost), no painel e na API (`explicar_falha.py`) |
 
 Números completos na seção 10.0 do [contexto](CONTEXTO_PARA_IA.md) e no notebook
 `applications/ml/notebooks/03_falha_14d.ipynb`.

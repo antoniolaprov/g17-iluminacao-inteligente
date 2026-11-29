@@ -8,7 +8,8 @@
 > O modelo de bairro deste README continua como **análise complementar com dados reais** e é a base da
 > calibração do simulador (taxa de falha e sazonalidade).
 >
-> Outros arquivos de `src/` desta pasta: `cpted.py` (score CPTED, AHP), `dimerizacao.py` (dimerização com
+> Outros arquivos de `src/` desta pasta: `explicar_falha.py` (por que cada luminária está em risco),
+> `avaliar_manutencao.py` (prova de impacto: preditiva × aleatória × reativa), `cpted.py` (score CPTED, AHP), `dimerizacao.py` (dimerização com
 > piso de segurança), `pipeline_parque.py` (o pipeline do parque), `anomalia_telemetria.py` (detector de
 > anomalias nos postes) e `prever_rota.py` (cascata em Y).
 

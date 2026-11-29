@@ -1,3 +1,8 @@
 # Scripts do Windows precisam de CRLF: com LF, o cmd.exe pode errar os "goto" e os rótulos.
 *.bat text eol=crlf
 *.cmd text eol=crlf
+# Dados com impressão digital (sha256) conferida pelo código (zonas, referência cadastral): precisam
+# ficar byte a byte iguais em qualquer sistema, então sempre LF, mesmo no Windows com core.autocrlf
+applications/ml/models/*.csv text eol=lf
+applications/ml/data/processed/*.csv text eol=lf
+applications/ml/data/processed/*.json text eol=lf

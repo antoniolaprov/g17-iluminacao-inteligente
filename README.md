@@ -103,7 +103,11 @@ Além da maquete, o projeto entrega a **plataforma de gestão da iluminação** 
   pedestres, vulnerabilidade noturna e relevância da via, com pesos pelo método AHP).
 - **Dimerização adaptativa:** potência conforme o horário e a demanda, nunca abaixo do piso CPTED
   (alta 80-100%, média 70%, baixa 50%) nem do mínimo da ABNT NBR 5101, com teste automático de segurança.
-- **Painel do gestor:** mapa em Streamlit com o estado, o risco e a prioridade de cada luminária.
+- **Painel do gestor:** mapa em Streamlit com o estado, o risco e a prioridade de cada luminária, e o
+  motivo de cada risco ("por que esta luminária está em risco").
+- **Funciona?** Numa simulação de um ano, trocar a cada quinzena as 10 luminárias de maior risco reduz
+  **50% das noites de rua escura** em relação à manutenção reativa de hoje. Com o mesmo número de trocas
+  ao acaso, a redução é de só 16%.
 
 Tudo roda em Docker, orquestrado pelo Airflow. Detalhes em
 [`docs/ALINHAMENTO_PROPOSTA.md`](docs/ALINHAMENTO_PROPOSTA.md) e

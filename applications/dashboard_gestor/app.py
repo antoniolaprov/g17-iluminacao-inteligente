@@ -128,8 +128,8 @@ c2.metric("Cintilando no recorte", int((filtro["estado"] == "CINTILANDO").sum())
 c3.metric("Acima do limiar no recorte", int((filtro["prob_falha_14d"].fillna(0) >= limiar).sum()),
           help=f"Chance de falha ≥ {limiar:.1%}. Limiar do modelo; as faixas de cor do mapa são fixas.")
 
-aba_mapa, aba_lum, aba_dim, aba_modelo, aba_cpted, aba_zonas = st.tabs(
-    ["Operação", "Luminária", "Dimerização", "Modelo", "CPTED", "Zonas"])
+aba_mapa, aba_impacto, aba_lum, aba_dim, aba_modelo, aba_cpted, aba_zonas = st.tabs(
+    ["Operação", "Impacto", "Luminária", "Dimerização", "Modelo", "CPTED", "Zonas"])
 
 with aba_mapa:
     st.subheader("Manutenção prioritária")
@@ -138,9 +138,15 @@ with aba_mapa:
         st.info("Nenhuma luminária corresponde aos filtros. Use ‘Limpar filtros’ na barra lateral para ver o parque.")
     else:
         st.caption(f"Até {k} inspeções no recorte atual. A posição # é do ranking geral do parque.")
+        motivos = {}
+        exp = api(f"/explicacoes?limite={min(int(k), 50)}")     # topo da lista geral do parque
+        if "_erro" not in exp:
+            motivos = {e["id_luminaria"]: (e["aumentam"][0]["texto"] if e["aumentam"] else e["resumo"])
+                       for e in exp["explicacoes"]}
         st.dataframe(pd.DataFrame({
             "# geral": topo["posicao"], "Luminária": topo["id_luminaria"], "Bairro": topo["bairro"], "Estado": topo["estado"],
             "Chance em 14 dias": topo["prob_falha_14d"], "Segurança CPTED": topo["nivel_cpted"], "Prioridade": topo["prioridade"],
+            "Principal motivo do risco": topo["id_luminaria"].map(motivos).fillna("veja na aba Luminária"),
         }), hide_index=True, use_container_width=True,
             column_config={"Chance em 14 dias": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1),
                            "Prioridade": st.column_config.NumberColumn(format="%.3f")})
@@ -200,6 +206,54 @@ with aba_mapa:
             mapa.fit_bounds([[filtro["lat"].min(), filtro["lon"].min()],
                              [filtro["lat"].max(), filtro["lon"].max()]], max_zoom=15, padding=(24, 24))
         st_folium(mapa, height=440, use_container_width=True, returned_objects=[])
+
+with aba_impacto:
+    st.subheader("A manutenção preditiva funciona?")
+    st.caption("Simulação de um ano em 5 parques que o modelo nunca viu, com o mesmo reparo depois de cada queima. "
+               "Os filtros da barra lateral não se aplicam aqui.")
+    av = api("/manutencao/avaliacao")
+    if "_erro" in av:
+        st.info("Avaliação ainda não disponível. Rode python ml/src/avaliar_manutencao.py na central.")
+    else:
+        d = av["destaque"]
+        st.markdown(f"Com **{d['k']} trocas preventivas por quinzena** guiadas pelo modelo, o parque teve "
+                    f"**{d['reducao_noites_apagadas_preditiva_pct']:.0f}% menos noites de luminária apagada** do que "
+                    f"com a manutenção reativa de hoje. Com o **mesmo esforço** em luminárias sorteadas, a redução foi de "
+                    f"só {d['reducao_noites_apagadas_aleatoria_pct']:.0f}%.")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Menos noites de rua escura", f"{d['reducao_noites_apagadas_preditiva_pct']:.0f}%",
+                  help="Preditiva em relação à reativa, média dos 5 parques.")
+        c2.metric("Menos queimas", f"{d['reducao_queimas_preditiva_pct']:.0f}%")
+        c3.metric("Noites evitadas por troca", f"{d['noites_evitadas_por_troca_preditiva']:.2f}".replace(".", ","),
+                  f"aleatória: {d['noites_evitadas_por_troca_aleatoria']:.2f}".replace(".", ","), delta_color="off",
+                  help="Eficiência: quantas noites de luminária apagada cada troca preventiva evitou.")
+        res = pd.DataFrame(av["resumo"])
+        nomes = {"reativa": "Reativa (hoje)", "aleatoria": "Aleatória (mesmo esforço)", "preditiva": "Preditiva (modelo)"}
+        res["Política"] = res["politica"].map(nomes)
+        reativa = res[res["politica"] == "reativa"].iloc[0]
+        grafico = pd.concat([pd.DataFrame([{**reativa.to_dict(), "k": kk} for kk in av["capacidades"]]),
+                             res[res["politica"] != "reativa"]], ignore_index=True)
+        grafico["Trocas por quinzena"] = grafico["k"].astype(str)
+        st.altair_chart(alt.Chart(grafico).mark_bar().encode(
+            x=alt.X("Política:N", title=None, sort=list(nomes.values()), axis=alt.Axis(labels=False, ticks=False)),
+            y=alt.Y("noites_apagadas_media:Q", title="Noites de luminária apagada em 1 ano"),
+            color=alt.Color("Política:N", sort=list(nomes.values()),
+                            scale=alt.Scale(range=["#9e9e9e", "#e9c46a", "#2a9d8f"])),
+            column=alt.Column("Trocas por quinzena:N", title="Trocas preventivas por quinzena",
+                              sort=[str(kk) for kk in sorted(av["capacidades"])]),
+            tooltip=["Política:N", alt.Tooltip("noites_apagadas_media:Q", title="Noites apagadas"),
+                     alt.Tooltip("reducao_noites_apagadas_pct:Q", title="Redução vs. reativa (%)")]))
+        tabela = res[["Política", "k", "noites_apagadas_media", "reducao_noites_apagadas_pct", "reducao_noites_apagadas_desvio",
+                      "queimas_media", "noites_apagadas_cpted_alta_media", "trocas_preventivas", "noites_evitadas_por_troca",
+                      "pct_trocas_em_cintilantes"]].rename(columns={
+            "k": "Trocas/quinzena", "noites_apagadas_media": "Noites apagadas", "reducao_noites_apagadas_pct": "Redução (%)",
+            "reducao_noites_apagadas_desvio": "± entre parques", "queimas_media": "Queimas",
+            "noites_apagadas_cpted_alta_media": "Noites apagadas em vias CPTED alta", "trocas_preventivas": "Trocas no ano",
+            "noites_evitadas_por_troca": "Noites evitadas por troca", "pct_trocas_em_cintilantes": "% trocas em cintilantes"})
+        st.dataframe(tabela, hide_index=True, use_container_width=True)
+        st.caption("A troca preventiva devolve uma luminária nova e é feita de dia. A política aleatória tem o mesmo "
+                   "número de trocas da preditiva: a diferença entre as duas é o efeito do modelo. Resultado em "
+                   "dados simulados, calibrados pelos chamados reais da Emlurb.")
 
 with aba_modelo:
     st.caption("Avaliação global do modelo em dados simulados; os filtros não alteram estas métricas.")
@@ -351,6 +405,26 @@ with aba_lum:
             falhas = tel[tel["falha"] == 1]["data"].dt.date.astype(str).tolist()
             if falhas:
                 st.caption(f"Falhas registradas no período: {', '.join(falhas)}")
+        exp = api(f"/luminarias/{escolha}/explicacao")
+        if "_erro" not in exp:
+            st.subheader("Por que este risco")
+            if exp["prob_falha_14d"] is None:
+                st.info(exp["resumo"])
+            else:
+                st.markdown(f"Chance de falhar nos próximos 14 dias: **{exp['prob_falha_14d']:.1%}**".replace(".", ","))
+                fatores = ([{**f, "efeito": "aumenta o risco"} for f in exp["aumentam"]]
+                           + [{**f, "efeito": "reduz o risco"} for f in exp["reduzem"]])
+                if fatores:
+                    fdf = pd.DataFrame(fatores)
+                    st.altair_chart(alt.Chart(fdf).mark_bar().encode(
+                        x=alt.X("contribuicao:Q", title="Peso no risco (contribuição do atributo)"),
+                        y=alt.Y("texto:N", sort="-x", title=None, axis=alt.Axis(labelLimit=420)),
+                        color=alt.Color("efeito:N", scale=alt.Scale(domain=["aumenta o risco", "reduz o risco"],
+                                                                     range=["#d03b3b", "#2a9d8f"]), title=None),
+                        tooltip=[alt.Tooltip("texto:N", title="Fator"), alt.Tooltip("contribuicao:Q", format=".3f")]),
+                        use_container_width=True)
+                    st.caption("Contribuição de cada atributo calculada pelo próprio modelo (XGBoost, valores SHAP de árvore). "
+                               "Barras vermelhas empurram o risco para cima; verdes, para baixo.")
         prev = pd.DataFrame(det["previsoes"])
         if not prev.empty:
             st.caption("P(falha nos próximos 14 dias) calculada pelo pipeline em cada dia")

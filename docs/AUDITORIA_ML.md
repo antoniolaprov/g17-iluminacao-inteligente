@@ -29,11 +29,19 @@
 > | 8. Docker + dashboard + apresentação | `docker compose up` (ou `INICIAR_DEMO.bat`) sobe tudo, incluindo PostgreSQL e o painel do gestor em Streamlit (http://localhost:8501) |
 >
 > Situação das tasks abaixo depois desta atualização: **ML-05** feita (anomalias + pipeline do parque),
-> **ML-08** feita (`INICIAR_DEMO.bat` + DAGs), **ML-10** feita (`applications/tests/`, 32 testes),
+> **ML-08** feita (`INICIAR_DEMO.bat` + DAGs), **ML-10** feita (`applications/tests/`, hoje 89 testes),
 > **ML-11** feita (economia em `dimerizacao.py`, com extrapolação para o Recife). **ML-04** vale agora
 > para o notebook 03 (feito) e foi concluída nos notebooks 01/02 em 27/11 (T17). **ML-06**
 > continua decisão do grupo. **ML-07** concluída na T20 (27/11), com referência demonstrativa do P01 documentada em `REFERENCIA_CADASTRAL.md`. **ML-09** depende da placa.
 > **ML-12** (K-Means) concluída em 27/11 na T19: 94 bairros, notebook 04, API e painel; ver `ZONAS_PRIORITARIAS.md`.
+>
+> **28/11:** entraram duas peças que fortalecem os entregáveis 4 (análise crítica) e 8 (apresentação):
+> - a **prova de impacto** (`ml/src/avaliar_manutencao.py`): a manutenção guiada pelo modelo reduz 50% das
+>   noites de rua escura, contra 16% com o mesmo esforço ao acaso;
+> - a **explicação de cada previsão** (`ml/src/explicar_falha.py`): as contribuições SHAP do XGBoost,
+>   mostradas no painel.
+>
+> Os testes passaram de 32 para 89 e rodam no GitHub Actions.
 
 ## 1. Resumo Executivo: Estado Atual vs. Rubrica Oficial
 
@@ -130,7 +138,7 @@
     1. Rodar `publicar_risco.py` com o ESP32 conectado ao Mosquitto local e validar a resposta física no LED (90% à noite em Boa Viagem, 100% com pedestre, piso 70%).
     2. Capturar prints nítidos para o relatório CSBC (03/12): UI do **MLflow** (experimentos, tuning e modelo registrado), UI do **Airflow** (DAG verde), Swagger da **API FastAPI** (`/docs`) e **Dashboard** recebendo risco + telemetria ao vivo.
 
-- [ ] **ML-10 · Testes automatizados da camada de ML e Backend**
+- [x] **ML-10 · Testes automatizados da camada de ML e Backend** *(concluído em 26/11; 89 testes em 28/11, rodando no GitHub Actions)*
   - **Problema atual:** não há nenhum teste automatizado no repositório.
   - **O que fazer:** criar testes (`pytest` ou `unittest`) validando `normalizar_bairro()`, carregamento/schema de `risco_por_bairro.csv`, endpoints da API (`/saude`, `/risco/{bairro}`, `/poste/{id}`, `/prever`) e cálculo de métricas.
 

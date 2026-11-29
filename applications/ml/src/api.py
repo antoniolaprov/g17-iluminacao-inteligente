@@ -21,6 +21,9 @@ Parque de luminárias (proposta: manutenção preditiva, CPTED e dimerização; 
     GET  /cpted                 pesos AHP, consistência e análise de sensibilidade do ranking
     GET  /dimerizacao           plano por hora, teste de segurança (0% de violações) e economia
     GET  /pipeline              últimas execuções de cada etapa do pipeline
+    GET  /luminarias/{id}/explicacao  por que a luminária está em risco (fatores que mais aumentam e reduzem)
+    GET  /explicacoes           explicação das luminárias do topo da lista de manutenção
+    GET  /manutencao/avaliacao  simulação: manutenção reativa x aleatória x preditiva (noites de rua escura)
 
 Lê o que o treinar.py gera em applications/ml/models/ (risco_por_bairro.csv, metadados.json,
 modelo_risco.joblib) e recarrega sozinha quando esses arquivos mudam (novo treino).
@@ -423,3 +426,81 @@ def zonas_historicas():
     except (OSError, ValueError, KeyError) as erro:
         raise HTTPException(503, "Zonas históricas indisponíveis. Rode ml/src/zonas_prioritarias.py. " + str(erro)) from erro
     return {"metadados": metadados, "bairros": _registros(bairros)}
+
+
+
+# =============================================================
+#  Por que cada luminária está em risco (explicar_falha.py)
+# =============================================================
+ARQ_MODELO_FALHA = MODELOS / "modelo_falha.joblib"
+ARQ_AVALIACAO = MODELOS / "avaliacao_manutencao.json"
+
+
+class EstadoFalha:
+    marca = None
+    modelo = None
+
+
+def _modelo_falha():
+    if not ARQ_MODELO_FALHA.exists():
+        raise HTTPException(503, "Modelo de falha ainda não treinado: rode ml/src/treinar_falha.py")
+    marca = ARQ_MODELO_FALHA.stat().st_mtime
+    if marca != EstadoFalha.marca:
+        EstadoFalha.modelo = joblib.load(ARQ_MODELO_FALHA)
+        EstadoFalha.marca = marca
+    return EstadoFalha.modelo
+
+
+def _explicar(ids: list[str]) -> list[dict]:
+    """Atributos do último dia de cada luminária (mesmo cálculo do pipeline) e a explicação do modelo."""
+    from explicar_falha import explicar
+    from parque_features import construir_features, limpar_telemetria, linhas_para_modelo
+    bp = _parque()
+    fim = bp.ler("SELECT MAX(data) AS d FROM telemetria_luminaria")["d"].iloc[0]
+    if fim is None:
+        raise HTTPException(503, "Sem telemetria do parque no banco")
+    inicio = (pd.Timestamp(str(fim)[:10]) - pd.Timedelta(days=100)).date().isoformat()
+    tel = bp.ler("SELECT * FROM telemetria_luminaria WHERE data >= :i", i=inicio)
+    tel = tel[tel["id_luminaria"].isin(ids)]
+    if tel.empty:
+        return []
+    limpo, _ = limpar_telemetria(tel)
+    df = construir_features(limpo, bp.ler("SELECT * FROM luminaria"))
+    ultimo = df.sort_values("data").groupby("id_luminaria").tail(1)
+    sem_previsao = ultimo[~linhas_para_modelo(ultimo)]
+    saida = explicar(_modelo_falha(), ultimo[linhas_para_modelo(ultimo)])
+    for _, l in sem_previsao.iterrows():
+        saida.append({"id_luminaria": l["id_luminaria"], "prob_falha_14d": None, "aumentam": [], "reduzem": [],
+                      "resumo": "apagada: precisa de reparo corretivo" if l["estado"] == "APAGADA"
+                      else "sem dados suficientes para explicar"})
+    ordem = {i: n for n, i in enumerate(ids)}
+    return sorted(saida, key=lambda e: ordem.get(e["id_luminaria"], len(ordem)))
+
+
+@app.get("/luminarias/{id_luminaria}/explicacao")
+def luminaria_explicacao(id_luminaria: str):
+    """Fatores que mais aumentam e mais reduzem o risco de falha desta luminária, em linguagem simples."""
+    explicacoes = _explicar([id_luminaria])
+    if not explicacoes:
+        raise HTTPException(404, f"Luminária '{id_luminaria}' sem telemetria recente")
+    return explicacoes[0]
+
+
+@app.get("/explicacoes")
+def explicacoes(limite: int = Query(10, ge=1, le=50)):
+    """Explicação das luminárias do topo da lista de manutenção (o que a equipe vai inspecionar)."""
+    bp = _parque()
+    data_ref = _data_ref("prioridade")
+    ids = bp.ler("SELECT id_luminaria FROM prioridade WHERE data_ref = :d ORDER BY posicao LIMIT :n",
+                 d=data_ref, n=limite)["id_luminaria"].tolist()
+    return {"data_ref": data_ref, "explicacoes": _explicar(ids)}
+
+
+@app.get("/manutencao/avaliacao")
+def manutencao_avaliacao():
+    """A manutenção preditiva funciona? Resultado da simulação de políticas (avaliar_manutencao.py)."""
+    if not ARQ_AVALIACAO.exists():
+        raise HTTPException(503, "Avaliação ainda não rodada: python ml/src/avaliar_manutencao.py")
+    resultado = json.loads(ARQ_AVALIACAO.read_text(encoding="utf-8"))
+    resultado.pop("execucoes", None)
+    return resultado

@@ -41,7 +41,7 @@ frentes no mesmo repositório:
 | `applications/dashboard_gestor/` | Painel do gestor (Streamlit + mapa Folium), consumindo a API |
 | `applications/simulador/` | Postes virtuais P02..P10 (`simulador.py`, `cascata.py`) e o **parque de luminárias com degradação** (`parque.py` + `premissas_parque.json`) |
 | `applications/backend/` | `coletor.py` (MQTT dos postes → SQLite) e `ingestor_parque.py` (MQTT das luminárias → PostgreSQL) |
-| `applications/ml/src/` | Modelo de falha em 14 dias (`treinar_falha.py`, `parque_features.py`), CPTED (`cpted.py`), dimerização (`dimerizacao.py`), pipeline (`pipeline_parque.py`), API (`api.py`), e os modelos da maquete: risco por bairro (`treinar.py`), rota (`prever_rota.py`), anomalias (`anomalia_telemetria.py`) |
+| `applications/ml/src/` | Modelo de falha em 14 dias (`treinar_falha.py`, `parque_features.py`), explicação de cada previsão (`explicar_falha.py`), prova de impacto preditiva × reativa (`avaliar_manutencao.py`), CPTED (`cpted.py`), dimerização (`dimerizacao.py`), pipeline (`pipeline_parque.py`), API (`api.py`), e os modelos da maquete: risco por bairro (`treinar.py`), rota (`prever_rota.py`), anomalias (`anomalia_telemetria.py`) |
 | `applications/ml/dags/` | DAGs do Airflow: `g17_falha_14d`, `g17_falha_14d_treino` e `g17_risco_bairro` |
 | `applications/tests/` | Testes automáticos (pytest), incluindo o teste de segurança da dimerização |
 | `applications/docker-compose.yml` | Sobe tudo: Mosquitto, PostgreSQL, MLflow, API, Streamlit, serviços de ML e (profile) Airflow |

@@ -7,6 +7,10 @@
 > funciona, como cada parte funciona, as regras que não podem ser quebradas e **tudo o que ainda falta
 > fazer, com critério de pronto**.
 >
+> **Atualizado em 28/11/2026:** a versão mais atual está na branch **`main`** (a `fase2-central-ml` foi
+> juntada pelos PRs #1 e #2). Em 28/11 entraram a **prova de impacto** da manutenção preditiva e a
+> **explicação de cada previsão** (seção 10.0).
+>
 > **Atualizado em 26/11/2026 (noite): alinhamento com a proposta original.** Repositório:
 > https://github.com/antoniolaprov/g17-iluminacao-inteligente (branch **`fase2-central-ml`**). Se algo aqui
 > contradisser o código, o código vale, e este arquivo deve ser corrigido.
@@ -157,7 +161,9 @@ luminária.
 | **Proposta:** pipeline validar → prever → priorizar → dimerizar (serviço + DAGs do Airflow) | **Pronto e testado** | `applications/ml/src/pipeline_parque.py`, `ml/dags/falha_dag.py` |
 | **Proposta:** painel do gestor em Streamlit com mapa | **Pronto e testado** (http://localhost:8501) | `applications/dashboard_gestor/app.py` |
 | **Proposta:** notebook do modelo de falha (EDA, limpeza, comparação, curvas, robustez) | **Pronto** | `applications/ml/notebooks/03_falha_14d.ipynb` |
-| Testes automáticos (pytest) | **Prontos** (26/11) | `applications/tests/` |
+| **Prova de impacto:** manutenção preditiva × aleatória × reativa | **Pronto** (28/11): −50% de noites de rua escura com 10 trocas por quinzena (aleatória com o mesmo esforço: −16%) | `applications/ml/src/avaliar_manutencao.py`, aba Impacto do painel |
+| **Explicação das previsões** ("por que este risco") | **Pronto** (28/11): contribuições SHAP do próprio XGBoost em linguagem simples | `applications/ml/src/explicar_falha.py`, aba Luminária do painel |
+| Testes automáticos (pytest) | **Prontos**: 89 testes, rodando também no GitHub Actions a cada push | `applications/tests/`, `.github/workflows/testes.yml` |
 | Relatório CSBC | **Não começado** (escrito pelo grupo) | `docs/` |
 
 ---
@@ -429,6 +435,33 @@ e no α: Spearman mínimo de 0,98 e sobreposição mínima de 80% no top-20, ou 
 final = máx(desejada; piso CPTED; piso ABNT). O teste dá 6.000 comandos e **0 violações**. A economia é
 de 27% por noite no parque, o que daria cerca de 11 mil MWh/ano se extrapolado aos 111.665 postes do
 Recife (a meta da prefeitura é até 35%).
+
+**A manutenção preditiva funciona? (28/11, `ml/src/avaliar_manutencao.py`)** É a resposta direta à
+hipótese de sucesso da proposta. O mesmo parque é simulado por um ano com três políticas, todas com o
+mesmo reparo depois de cada queima:
+- **reativa:** só conserta o que queima, como é hoje;
+- **aleatória:** troca o driver de k luminárias sorteadas por quinzena;
+- **preditiva:** troca as k de maior P(falha em 14 dias).
+
+A aleatória tem o mesmo esforço da preditiva; a diferença entre as duas é o efeito do modelo. Foram
+5 parques que o modelo nunca viu (sementes 101 a 105), com k = 5, 10 e 20. Com k = 10, as noites de
+luminária apagada no ano caem de 846 (reativa) para **419 (−50,1% ± 6,1)**; na aleatória ficam em 710
+(−15,5%). Cada troca guiada pelo modelo evita 1,58 noite de rua escura, contra 0,50 de uma troca ao
+acaso. As queimas caem 51,5%. Com k = 5, a redução é de 34%; com k = 20, de 64%.
+
+Limitações: a troca preventiva é tratada como perfeita (a luminária volta nova); a preditiva faz mais
+intervenções no total (336 por ano contra 138 da reativa, com k = 10); os dados são simulados. Onde
+ver: a aba Impacto do painel, `GET /manutencao/avaliacao`, `ml/models/avaliacao_manutencao.json` e o
+MLflow (run `avaliacao_politicas_manutencao`). Para rodar de novo, cerca de 5 minutos:
+`docker compose run --rm --no-deps pipeline python ml/src/avaliar_manutencao.py --sementes 5`.
+
+**Por que cada luminária está em risco (28/11, `ml/src/explicar_falha.py`).** O XGBoost calcula a
+contribuição de cada atributo para a previsão (valores SHAP de árvore, `pred_contribs`), e a soma bate
+exatamente com a saída do modelo, como um teste confere. As contribuições viram frases como "pico de
+ondulação da corrente de 44,2% na semana". Os atributos `mes_sin` e `mes_cos` aparecem juntos como
+"época do ano". No Random Forest, usa a decomposição dos caminhos das árvores. Onde aparece: a seção
+"Por que este risco" na aba Luminária do painel, a coluna "Principal motivo do risco" na lista de
+manutenção, e `GET /luminarias/{id}/explicacao` e `GET /explicacoes`.
 
 Plano detalhado do modelo de bairro: [`MACHINE_LEARNING.md`](../MACHINE_LEARNING.md). Dados e decisões
 verificadas: [`applications/ml/README.md`](../applications/ml/README.md). Resumo do que uma IA precisa

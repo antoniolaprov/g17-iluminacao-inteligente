@@ -1,7 +1,7 @@
 # O que falta para terminar o projeto (Grupo 17)
 
 > **Lista única e atual** do que ainda precisa ser feito, com critério de pronto. Atualizada em
-> **27/11/2026**. Prazos: **03/12, 23h59** (relatório CSBC em PDF + link do GitHub no Classroom) e
+> **28/11/2026**. Prazos: **03/12, 23h59** (relatório CSBC em PDF + link do GitHub no Classroom) e
 > **12/12** (apresentação ao vivo na Mostra TechDesign).
 >
 > O resto do projeto (firmware, maquete, central, modelos, pipeline, painéis, Docker, testes) **está
@@ -39,6 +39,10 @@
   - [`ALINHAMENTO_PROPOSTA.md`](ALINHAMENTO_PROPOSTA.md), com a tabela de verificação;
   - [`PREMISSAS_SIMULADOR.md`](PREMISSAS_SIMULADOR.md);
   - o notebook `applications/ml/notebooks/03_falha_14d.ipynb`.
+- **Material novo para os resultados (28/11):** a aba **Impacto** do painel e a T21 mostram que a
+  manutenção guiada pelo modelo reduz **50% das noites de rua escura**, contra 16% com o mesmo esforço
+  ao acaso. É a resposta direta à hipótese de sucesso da proposta. A T22 explica o motivo de cada
+  previsão. As figuras estão em `docs/figuras/manutencao/`.
 - **Cuidados:**
   - Os resultados do modelo de falha são sobre **dados simulados** (proposta, g.5).
   - Mostre a PR-AUC de **validação e de teste**. Em três treinos ela variou de 0,067 a 0,098.
@@ -46,7 +50,10 @@
 - **Pronto quando:** `docs/Projeto_Embarcados_Grupo17.pdf` estiver commitado e enviado no Classroom com
   o link do GitHub.
 
-### ⬜ T2 · Prints e figuras para o relatório 🤝
+### 🟡 T2 · Prints e figuras para o relatório 🤝
+> **28/11:** já existem os prints dos painéis: `docs/figuras/t8/` (revisão de UX do Luiz) e
+> `docs/figuras/manutencao/` (abas Impacto e "Por que este risco"). **Faltam:** os prints do Airflow
+> (DAGs verdes), do MLflow (`falha_14d`) e do Swagger da API (`/docs`).
 - **O que fazer:**
   1. Suba tudo com `INICIAR_DEMO.bat` (responda N se a maquete não estiver por perto).
   2. No Airflow (http://localhost:8080; a senha sai de
@@ -108,8 +115,9 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
     usa o CSV local. O critério atual continua em contagem, à espera da decisão do grupo.
 
 ### ⬜ T6 · Commits de todos os integrantes 👤
-- **Situação em 27/11:** só **Antônio, Felipe e fthenri2** têm commits. **Arthur, Bruno, Luiz Claudio e
-  Miguel não têm nenhum.** A nota avalia "commits colaborativos".
+- **Situação em 28/11:** têm commits **Antônio, Miguel, Felipe, Luiz Claudio e fthenri2**. **Arthur e
+  Bruno ainda não têm nenhum.** Confirmem se o `fthenri2` é o Henrique; se não for, ele também falta. A
+  nota avalia "commits colaborativos".
 - **O que fazer:** cada um pega pelo menos uma tarefa desta lista e commita com a **própria conta**.
   Sugestão, pelas frentes da proposta:
 
@@ -259,11 +267,59 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
 > Snapshot 2024-12–2025-11: **3 grupos (35/53/6 bairros)**, silhouette **0,5332**, ARI mínimo **0,9335**.
 > API `/zonas`, aba Zonas com filtro/exportação e **52 testes aprovados**. Não altera CPTED ou comandos.
 > Método, resultados, limitações e evidências: [ZONAS_PRIORITARIAS.md](ZONAS_PRIORITARIAS.md).
+> **28/11 (Antônio + Claude):** o teste de reprodutibilidade falhava fora do GitHub, porque a última casa
+> decimal da inércia mudava com a máquina. Silhouette e inércia passaram a ser gravadas com 6 casas e o
+> `metadados_zonas.json` foi gerado de novo (os grupos não mudaram).
 ### ✅ T20 · `id_ponto` real no `config.json` (ML-07) 🤝, opcional
 > **27/11/2026 (Luiz Claudio):** concluída. P01 vinculado ao ID real **264213064** de Boa Viagem,
 > como referência demonstrativa. Fonte oficial, hash e seleção reproduzível registrados; API, MQTT
 > (inclusive sem API) e dashboard propagam o vínculo. P02–P10 permanecem virtuais.
 > **62 testes aprovados**; evidências e reprodução: [REFERENCIA_CADASTRAL.md](REFERENCIA_CADASTRAL.md).
+
+---
+
+## Melhorias de ML feitas em 28/11
+
+### ✅ T21 · Provar que a manutenção preditiva funciona 🤖
+> **28/11 (Antônio + Claude):** concluída.
+- **O que é:** responde à hipótese de sucesso da proposta, de que a manutenção preditiva *"reduz o
+  período em que vias permanecem sem iluminação adequada"*.
+- **Como:** `applications/ml/src/avaliar_manutencao.py` simula o mesmo parque por um ano com três
+  políticas:
+  - **reativa:** só conserta o que queima;
+  - **aleatória:** troca o driver de k luminárias sorteadas por quinzena;
+  - **preditiva:** troca as k de maior risco segundo o modelo.
+
+  A aleatória tem exatamente o mesmo esforço da preditiva, o que separa o efeito do modelo do efeito de
+  "fazer mais manutenção". São 5 parques que o modelo nunca viu (sementes 101 a 105) e k = 5, 10 e 20.
+- **Resultado com k = 10:**
+
+  | Política | Noites de luminária apagada no ano | Redução |
+  |---|---|---|
+  | Reativa | 846 | — |
+  | Aleatória | 710 | −15,5% |
+  | **Preditiva** | **419** | **−50,1% (±6,1)** |
+
+  Cada troca guiada pelo modelo evita **1,58 noite** de rua escura, contra **0,50** de uma troca ao
+  acaso. As queimas caem 51,5%.
+- **Onde ver:** a aba **Impacto** do painel do gestor, `GET /manutencao/avaliacao`, o MLflow
+  (`falha_14d`, run `avaliacao_politicas_manutencao`) e `ml/models/avaliacao_manutencao.json`.
+- **Limitações:**
+  - a troca preventiva é tratada como perfeita (a luminária volta nova);
+  - a preditiva faz mais intervenções no total do que a reativa (336 contra 138 por ano com k = 10);
+  - os dados são simulados.
+
+### ✅ T22 · Mostrar por que cada luminária está em risco 🤖
+> **28/11 (Antônio + Claude):** concluída.
+- **Como:** `applications/ml/src/explicar_falha.py` usa a contribuição de cada atributo calculada pelo
+  próprio XGBoost (valores SHAP de árvore, `pred_contribs`, sem biblioteca nova). No Random Forest, usa
+  a decomposição dos caminhos das árvores. A soma das contribuições bate exatamente com a saída do
+  modelo, e um teste confere isso.
+- **O que aparece:**
+  - na aba **Luminária** do painel, a seção "Por que este risco", com barras vermelhas (aumenta o risco)
+    e verdes (reduz) e frases como "pico de ondulação da corrente de 44,2% na semana";
+  - na aba **Operação**, a coluna "Principal motivo do risco" na lista de manutenção;
+  - na API, `GET /luminarias/{id}/explicacao` e `GET /explicacoes?limite=k`.
 
 ---
 
@@ -281,10 +337,16 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
 | Painel do gestor (Streamlit + mapa) e API | `applications/dashboard_gestor/`, `ml/src/api.py` |
 | Modelo de risco por bairro (Emlurb), modelo de rota e detector de anomalias | `applications/ml/src/` |
 | Demo em dois cliques | `INICIAR_DEMO.bat`, `PARAR_DEMO.bat` |
-| Testes automáticos | `applications/tests/` |
+| Prova de impacto: preditiva × aleatória × reativa (−50% de noites de rua escura) | `applications/ml/src/avaliar_manutencao.py`, aba Impacto |
+| Explicação de cada previsão ("por que este risco") | `applications/ml/src/explicar_falha.py`, aba Luminária |
+| K-Means de zonas, referência cadastral do P01, revisão de UX, CI no GitHub | T19, T20, T8, T18 |
+| Testes automáticos (89, rodando também no GitHub Actions) | `applications/tests/`, `.github/workflows/testes.yml` |
 
 ## Como conferir que está tudo funcionando
 
 1. `INICIAR_DEMO.bat` → responda N → espere as páginas abrirem.
-2. Os testes: `cd applications` e `docker compose run --rm --no-deps api python -m pytest tests -q`.
-3. Http://localhost:8501 mostra o mapa com as 500 luminárias, e a aba "Dimerização" mostra "0 violações".
+2. Os testes: `cd applications` e `docker compose run --rm --no-deps api python -m pytest tests -q`
+   (tem que dar "89 passed").
+3. A aba **Impacto** do painel mostra a redução de noites de rua escura, e a aba **Luminária** mostra
+   "Por que este risco".
+4. Http://localhost:8501 mostra o mapa com as 500 luminárias, e a aba "Dimerização" mostra "0 violações".
