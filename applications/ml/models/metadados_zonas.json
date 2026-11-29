@@ -16,32 +16,32 @@
   "bairros": 94,
   "k": 3,
   "criterio_k": "maior silhouette entre k=2..6 (limitado pela amostra)",
-  "silhouette": 0.5332181908675953,
+  "silhouette": 0.533218,
   "candidatos": [
     {
       "k": 2,
-      "silhouette": 0.5226400161245696,
-      "inercia": 79.33831225739611
+      "silhouette": 0.52264,
+      "inercia": 79.338312
     },
     {
       "k": 3,
-      "silhouette": 0.5332181908675953,
-      "inercia": 57.41084642667845
+      "silhouette": 0.533218,
+      "inercia": 57.410846
     },
     {
       "k": 4,
-      "silhouette": 0.4396205122083348,
-      "inercia": 42.79471984751326
+      "silhouette": 0.439621,
+      "inercia": 42.79472
     },
     {
       "k": 5,
-      "silhouette": 0.4504087529621201,
-      "inercia": 30.81588093974452
+      "silhouette": 0.450409,
+      "inercia": 30.815881
     },
     {
       "k": 6,
-      "silhouette": 0.4205395495847449,
-      "inercia": 23.455972101420954
+      "silhouette": 0.42054,
+      "inercia": 23.455972
     }
   ],
   "estabilidade": {
@@ -90,8 +90,8 @@
       "chamados_total": 67,
       "postes_total": 6659,
       "taxa_1000_postes": 0.8384642338689494,
-      "centro_chamados": 0.5585636155471112,
-      "centro_postes": 318.2034302960803
+      "centro_chamados": 0.5585636155471111,
+      "centro_postes": 318.20343029608034
     }
   ],
   "natureza": "Perfis descritivos de demanda histórica; não são regiões contíguas nem risco de falha.",

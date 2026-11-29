@@ -80,8 +80,10 @@ def agrupar(painel: pd.DataFrame, postes: pd.DataFrame, meses: int = 12, k: int 
     candidatos, ajustados = [], {}
     for n in range(2, limite + 1):
         modelo = KMeans(n_clusters=n, n_init=N_INIT, random_state=SEMENTE).fit(X)
-        score = float(silhouette_score(X, modelo.labels_))
-        candidatos.append({"k": n, "silhouette": score, "inercia": float(modelo.inertia_)})
+        # 6 casas decimais: a última casa da soma em ponto flutuante muda com a ordem das linhas e com a
+        # máquina (BLAS/threads), e o resultado tem que ser o mesmo em qualquer PC e no GitHub Actions
+        score = round(float(silhouette_score(X, modelo.labels_)), 6)
+        candidatos.append({"k": n, "silhouette": score, "inercia": round(float(modelo.inertia_), 6)})
         ajustados[n] = modelo
     escolhido = k if k is not None else max(candidatos, key=lambda c: (c["silhouette"], -c["k"]))["k"]
     modelo = ajustados[escolhido]
