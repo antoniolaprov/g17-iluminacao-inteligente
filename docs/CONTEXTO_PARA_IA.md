@@ -543,6 +543,8 @@ na hora se ele não existir.
 
 Ordem sugerida pelo risco para a nota. Entrega dos documentos em **03/12**; demo em **12/12**.
 
+> **Situação em 03/12:** dos itens levantados em [`docs/AUDITORIA_ML.md`](AUDITORIA_ML.md), `ML-01`..`ML-05`, `ML-07`, `ML-08` e `ML-10`..`ML-13` já estão concluídos e cobertos pelos **89 testes** em `applications/tests/`. Restam apenas as pendências listadas em [`docs/O_QUE_FALTA.md`](O_QUE_FALTA.md).
+>
 > **Situação em 26/11 (noite):** além do que está abaixo, a parte G (proposta oficial) foi implementada.
 > D1 continua dependendo de um bot de Telegram de verdade; A5, F4 e F10 dependem da placa; E1 é do grupo.
 >

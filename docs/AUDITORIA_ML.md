@@ -2,7 +2,7 @@
 
 > **Objetivo deste documento:** mapear exatamente **o que já está pronto**, **o que precisa de revisão** e **o que está faltando** na frente de Machine Learning quando comparamos o código atual com a rubrica oficial (**Entregáveis CC – Machine Learning**), além de servir como guia de estudo para toda a equipe defender o projeto na banca.
 >
-> **Última auditoria:** 26/11/2026 (branch `fase2-central-ml`) · Prazos: **03/12** (relatório CSBC + Git) e **12/12** (Mostra TechDesign).
+> **Última auditoria:** 03/12/2026 (branch `main`; 89 testes passando) · Prazos: **03/12** (relatório CSBC + Git) e **12/12** (Mostra TechDesign).
 
 ---
 
@@ -53,8 +53,8 @@
 | **4. Comparação de ≥ 3 modelos + visualizações + análise crítica** | ✅ **Concluído (T17)** | Notebook 02 reexecutado: sete candidatos, MAE/RMSE/R²/top 10%, resíduos, Real × Previsto por bairro/mês e estabilidade temporal; limitações documentadas. |
 | **5. Otimização de hiperparâmetros (Grid/Random/Optuna) + MLflow** | ✅ **Concluído (`ML-02`)** | `treinar.py` executa Grid Search via `TimeSeriesSplit(n_splits=5)` em todos os modelos treináveis (33 combinações logadas como nested runs `fase=tuning` no MLflow) e grava o histórico por fold (`cv_folds`) em `metadados.json`. |
 | **6. Validação cruzada + estabilidade + overfitting/underfitting** | ✅ **Concluído (`ML-01`)** | `treinar.py` agora executa `TimeSeriesSplit(n_splits=5)` agrupado por `mes_do_alvo` (média ± desvio padrão) e mede erro no ajuste, validação e teste + $R^2$, comprovando overfitting das árvores e estabilidade do `poisson_glm`. |
-| **7. Integração consumindo dados novos do embarcado/simulador** | ❌ **Faltando** | O pipeline atual prevê apenas com dados históricos da Emlurb. Embora `coletor.py` salve a telemetria viva do ESP32/simulador no SQLite (`central.db`), **nenhum modelo consome esses dados novos para gerar inferências automaticamente**. |
-| **8. Docker Compose (1 comando) + Dashboard + Apresentação** | 🟡 **Revisar** | `docker-compose.yml` funciona, mas `simulador` e `airflow` exigem `--profile`. Dashboard já exibe o risco do ML via MQTT; falta decidir `contagem` vs. `taxa`; `id_ponto` do P01 preenchido na T20 como referência demonstrativa. |
+| **7. Integração consumindo dados novos do embarcado/simulador** | ✅ **Concluído (`ML-05` / `F5`)** | `anomalia_telemetria.py` (`LOF`, SQLite `central.db`, `GET /anomalias`), `prever_rota.py` (cascata em Y, `travessia`/`evento`) e `pipeline_parque.py` + `ingestor_parque.py` (PostgreSQL) consomem telemetria ao vivo e geram inferências automaticamente. |
+| **8. Docker Compose (1 comando) + Dashboard + Apresentação** | ✅ **Concluído (`ML-08`)** | `docker compose up -d` e `INICIAR_DEMO.bat` sobem todos os serviços essenciais (incluindo PostgreSQL e Streamlit). Restam apenas a decisão formal `contagem` vs. `taxa` (`ML-06`/`T5c`) e a validação física na placa (`ML-09`/`T12`). |
 
 ---
 
@@ -105,47 +105,43 @@
     3. **Seção explícita de Limitações (lembrete para o relatório CSBC):** documentar que o cadastro de postes usado como feature estática (`total_postes`, `pct_led`, `potencia_media_w`) é de **2025** aplicado sobre a série de **2022–2025** (suposição de estabilidade do parque, possível *look-ahead* leve nas features estáticas) e que o ranking por **taxa** ainda tem baixa previsibilidade (~0,55 no top 10%).
   - **Pronto quando:** ambos os notebooks estiverem reexecutados com saídas salvas e gráficos prontos para entrar no relatório CSBC.
 
-- [ ] **ML-05 · Pipeline consumindo dados novos do embarcado/simulador (`IsolationForest` / telemetria ao vivo)**
-  - **Problema atual:** `coletor.py` grava telemetria em `applications/backend/dados/central.db`, mas o ML só consome CSVs históricos da Emlurb. Isso deixa um gap literal no entregável 7 (*"consumir automaticamente novos dados provenientes do sistema embarcado (ou simulador), executar as etapas de processamento necessárias e produzir inferências"*).
-  - **O que fazer:**
-    1. Implementar o detector de anomalias na telemetria previsto em `MACHINE_LEARNING.md` §2.3 (ex.: `IsolationForest` em `applications/ml/src/anomalia_telemetria.py`), lendo os novos registros da tabela `telemetria` no SQLite (`central.db`), extraindo features (`luz`, `noite`, `dist`, `presenca`, `desgaste`, `pct`), registrando o experimento no MLflow e publicando o score/alerta de anomalia via API (`GET /anomalias` ou `/poste/{id}`) e/ou MQTT (`g17/poste/<ID>/anomalia`).
-    2. Integrar na arquitetura Docker (worker periódico ou endpoint na API + exibição no dashboard).
-  - **Pronto quando:** com o simulador ou ESP32 rodando, novas leituras no SQLite gerarem automaticamente scores de anomalia/inferência visíveis na API e no dashboard.
+- [x] **ML-05 · Pipeline consumindo dados novos do embarcado/simulador** *(concluído em 26/11)*
+  - **O que foi feito:**
+    1. `applications/ml/src/anomalia_telemetria.py` consome leituras vivas da tabela `telemetria` no SQLite (`central.db`), compara `RegraFixa`, `IsolationForest` e `LocalOutlierFactor` (`LOF` escolhido com F1 0,92 na validação / 0,90 no teste), publica `g17/poste/<ID>/anomalia` e alimenta `GET /anomalias` e o dashboard.
+    2. `applications/ml/src/prever_rota.py` (`F5`) consome `travessia`/`evento` do SQLite da cascata em Y e responde em `g17/poste/<ID>/rota` e `GET /rota`.
+    3. `applications/ml/src/pipeline_parque.py` + `ingestor_parque.py` consomem telemetria contínua do parque no PostgreSQL para o modelo `falha_14d`.
 
 ---
 
 ### Prioridade Alta (Configuração, Integração, Operação e Entrega)
 
-- [ ] **ML-06 · Decisão operacional `contagem` vs. `taxa` (`applications/ml/config.json`)**
-  - **Problema atual:** `criterio_risco` está em `"contagem"`, mas ainda consta como decisão em aberto no `README.md`.
-  - **Análise atual:**
+- [ ] **ML-06 · Decisão operacional `contagem` vs. `taxa` (`applications/ml/config.json`)** *(pendente de decisão formal do grupo na `T5c`)*
+  - **Situação atual:** `criterio_risco` está em `"contagem"`, e desde o commit `41323cc` (`T5c`) o fallback local em `publicar_risco.py` garante consistência de todo o lote caso a API caia. Falta apenas o grupo formalizar a escolha (`contagem` vs. `taxa`) e fechar `T5c` em `docs/O_QUE_FALTA.md`.
+  - **Análise técnica:**
     - Em `"contagem"`, `poisson_glm` tem `teste_precisao_top10 = 0.7963`, os 10 postes do `config.json` ficam equilibrados (4 altos, 3 médios, 3 baixos) e o texto do dashboard já exibe `previsao_chamados`.
     - Em `"taxa"`, a precisão no top 10% cai para `0.5463` em todos os modelos (ranking bem mais ruidoso), mas o recorte é essencial no relatório para responder à crítica de viés por tamanho do bairro (Boa Viagem tem 7.013 postes; Cidade Universitária tem 218, mas lidera a taxa por 1.000 postes).
     - Em ambos os critérios, o poste físico `P01` (Boa Viagem) recebe risco **ALTO (90%)**.
-  - **O que fazer:** formalizar a escolha no grupo (recomendado: manter `"contagem"` em `config.json` e discutir os dois rankings no relatório/apresentação; se escolher `"taxa"`, atualizar `publicar_risco.py` e `dashboard/index.html` para exibir também `previsao_por_1000_postes`).
 
 - [x] **ML-07 · Preencher `id_ponto` real no `config.json` e propagar para API/MQTT**
   - **Concluído em 27/11/2026 (Luiz Claudio):** ID 264213064; fonte e validação em [REFERENCIA_CADASTRAL.md](REFERENCIA_CADASTRAL.md).
   - **Escopo:** consultar o CSV bruto de postes da Emlurb (em `data/raw/postes/`, fora do Git), escolher um `id_ponto` real de Boa Viagem para `P01` (e opcionalmente para `P02`..`P10`) e garantir que `/poste/{id}` e `publicar_risco.py` exponham esse ID se desejado na demo.
 
-- [ ] **ML-08 · Revisar fluxo do Airflow e Docker Compose "em um comando"**
-  - **O que fazer:**
-    1. Verificar se na apresentação `docker compose up -d` já deve subir os serviços essenciais sem depender de múltiplas flags manuais ou documentar exatamente o comando único esperado para a banca.
-    2. Garantir que a task `preparar_dados` da DAG `g17_risco_bairro` não pareça "mockada" na demo (ex.: validar o pipeline completo rodando com dados acessíveis no container ou explicar claramente a origem dos dados processados).
+- [x] **ML-08 · Revisar fluxo do Airflow e Docker Compose "em um comando"** *(concluído)*
+  - **O que foi feito:** `applications/docker-compose.yml` sobe os 11 serviços essenciais com `docker compose up -d` (ou `INICIAR_DEMO.bat`); as 3 DAGs (`g17_falha_14d`, `g17_falha_14d_treino`, `g17_risco_bairro`) foram testadas. Faltam apenas os prints na UI do Airflow para o relatório (`T2`).
 
-- [ ] **ML-09 · Testar o fluxo completo com a maquete física (`P01`) + prints oficiais**
+- [ ] **ML-09 · Testar o fluxo completo com a maquete física (`P01`) + prints oficiais** *(depende da placa na faculdade: `T10`, `T11`, `T12` e prints de `T2`)*
   - **O que fazer:**
-    1. Rodar `publicar_risco.py` com o ESP32 conectado ao Mosquitto local e validar a resposta física no LED (90% à noite em Boa Viagem, 100% com pedestre, piso 70%).
-    2. Capturar prints nítidos para o relatório CSBC (03/12): UI do **MLflow** (experimentos, tuning e modelo registrado), UI do **Airflow** (DAG verde), Swagger da **API FastAPI** (`/docs`) e **Dashboard** recebendo risco + telemetria ao vivo.
+    1. Rodar `publicar_risco.py` com o ESP32 conectado pela ponte (`INICIAR_DEMO.bat` respondendo **S**) e validar a resposta física no LED (90% à noite em Boa Viagem, 100% com pedestre, piso 70%, além de travessias reais em `prever_rota.py`).
+    2. Capturar os prints faltantes em `docs/figuras/` para o relatório CSBC (`T2`): UI do **Airflow** (3 DAGs verdes), UI do **MLflow** (`falha_14d` + Optuna), Swagger da **API FastAPI** (`/docs`) e **Dashboard da maquete** com `P01` e alerta do `P06`.
 
-- [x] **ML-10 · Testes automatizados da camada de ML e Backend** *(concluído em 26/11; 89 testes em 28/11, rodando no GitHub Actions)*
+- [x] **ML-10 · Testes automatizados da camada de ML e Backend** *(concluído em 26/11; 89 testes passando em 03/12 e rodando no GitHub Actions)*
   - **Problema atual:** não há nenhum teste automatizado no repositório.
   - **O que fazer:** criar testes (`pytest` ou `unittest`) validando `normalizar_bairro()`, carregamento/schema de `risco_por_bairro.csv`, endpoints da API (`/saude`, `/risco/{bairro}`, `/poste/{id}`, `/prever`) e cálculo de métricas.
 
 ### Extras Opcionais do Plano (`MACHINE_LEARNING.md`, se sobrar tempo)
 
-- [ ] **ML-11 · Cálculo de economia de energia estimada para o Recife (`MACHINE_LEARNING.md` §2.4)**
-  - Usar a coluna `potencia` do cadastro de postes (nunca `consumo_kw`/`consumo_1`) para estimar a economia em kWh/R\$ da dimerização para 70% em horários sem pedestre.
+- [x] **ML-11 · Cálculo de economia de energia estimada para o Recife (`MACHINE_LEARNING.md` §2.4)** *(concluído em 26/11)*
+  - **O que foi feito:** `applications/ml/src/dimerizacao.py` (`economia()`) calcula a economia do parque (~27% por noite) e extrapola para os 111.665 postes do Recife (~11 mil MWh/ano vs. meta de 35% da prefeitura), exibida na aba Dimerização do painel e validada em `tests/test_dimerizacao.py`.
 - [x] **ML-12 · Agrupamento de zonas prioritárias com K-Means (`MACHINE_LEARNING.md` §2.2)** *(concluído em 27/11/2026, Luiz Claudio — T19)*
   - **Feito:** 94 bairros; chamados médios mensais e postes, log1p + padronização, k escolhido por silhouette,
     estabilidade entre sementes, notebook 04 executado, artefatos versionados, API `/zonas` e aba Zonas.

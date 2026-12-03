@@ -115,9 +115,8 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
     usa o CSV local. O critério atual continua em contagem, à espera da decisão do grupo.
 
 ### ⬜ T6 · Commits de todos os integrantes 👤
-- **Situação em 28/11:** têm commits **Antônio, Miguel, Felipe, Luiz Claudio e fthenri2**. **Arthur e
-  Bruno ainda não têm nenhum.** Confirmem se o `fthenri2` é o Henrique; se não for, ele também falta. A
-  nota avalia "commits colaborativos".
+- **Situação em 03/12:** têm commits **Antônio, Miguel, Felipe, Luiz Claudio e Henrique (`fthenri2`)**. **Arthur e
+  Bruno ainda não têm nenhum.** A nota avalia "commits colaborativos".
 - **O que fazer:** cada um pega pelo menos uma tarefa desta lista e commita com a **própria conta**.
   Sugestão, pelas frentes da proposta:
 

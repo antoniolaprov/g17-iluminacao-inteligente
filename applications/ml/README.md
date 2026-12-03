@@ -346,9 +346,9 @@ numa validação cruzada estratificada de 5 partes, dentro do treino.
 - [x] `ML-13`: `ColumnTransformer` no `treinar.py` (`log1p`+escala só nas contínuas, `OneHotEncoder` em `rpa`, `sin`/`cos` em `mes_do_ano`)
 - [x] `ML-02`: Grid Search via `TimeSeriesSplit` com nested runs (`fase=tuning`) no MLflow e histórico por fold em `metadados.json`
 - [x] `ML-03`: baseline clássico (`baseline_linear` com `LinearRegression`) + artefatos (modelos, pesos, CSV de resíduos e PNGs) nas runs do MLflow
-- [ ] **Demais pendências da auditoria contra a rubrica oficial (ver [`docs/AUDITORIA_ML.md`](../../docs/AUDITORIA_ML.md)):**
-      gráficos de resíduos/Real×Previsto/R² (`ML-04`) e
-      consumo de dados vivos do embarcado no SQLite (`ML-05`).
+- [x] `ML-04` (T17): notebooks 01 e 02 reexecutados com limpeza, resíduos, Real×Previsto, R², 5 folds e limitações
+- [x] `ML-05`: consumo ao vivo de dados do embarcado/simulador (`src/anomalia_telemetria.py`, `src/prever_rota.py` e `src/pipeline_parque.py`)
+- [ ] **Pendências restantes de ML (ver [`docs/O_QUE_FALTA.md`](../../docs/O_QUE_FALTA.md)):** coletar travessias reais na placa (`T11`), formalizar `contagem` vs. `taxa` (`T5c` / `ML-06`) e validar/imprimir na placa (`T12` / `ML-09` e `T2`).
 
 
 ## Zonas históricas por K-Means (T19)
