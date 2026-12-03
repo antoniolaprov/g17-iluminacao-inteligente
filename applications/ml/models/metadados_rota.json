@@ -1,9 +1,8 @@
 {
-  "treinado_em": "2026-11-26T21:37:43",
-  "modelo": "arvore_rasa",
+  "treinado_em": "2026-12-03T13:17:50",
+  "modelo": "regressao_logistica",
   "parametros": {
-    "max_depth": 3,
-    "min_samples_leaf": 10
+    "C": 1.0
   },
   "features": [
     "dist_s1",
@@ -14,39 +13,39 @@
     "direita",
     "esquerda"
   ],
-  "linhas": 1261,
+  "linhas": 943,
   "origens": {
     "sintetico": 800,
-    "simulador": 461
+    "simulador": 143
   },
   "metricas": {
     "maioria": {
-      "cv_acuracia_media": 0.5206,
-      "cv_acuracia_desvio": 0.0026,
-      "teste_acuracia": 0.5348,
-      "teste_f1_macro": 0.3485,
-      "teste_log_loss": 6.4268
+      "cv_acuracia_media": 0.529,
+      "cv_acuracia_desvio": 0.0027,
+      "teste_acuracia": 0.4915,
+      "teste_f1_macro": 0.3295,
+      "teste_log_loss": 7.0248
     },
     "regra_lado": {
-      "cv_acuracia_media": 0.8487,
-      "cv_acuracia_desvio": 0.0072,
-      "teste_acuracia": 0.8291,
-      "teste_f1_macro": 0.8288,
-      "teste_log_loss": 2.3609
+      "cv_acuracia_media": 0.8544,
+      "cv_acuracia_desvio": 0.0365,
+      "teste_acuracia": 0.8644,
+      "teste_f1_macro": 0.8644,
+      "teste_log_loss": 1.8733
     },
     "regressao_logistica": {
-      "cv_acuracia_media": 0.8444,
-      "cv_acuracia_desvio": 0.0072,
-      "teste_acuracia": 0.8196,
-      "teste_f1_macro": 0.8194,
-      "teste_log_loss": 0.5181
+      "cv_acuracia_media": 0.8502,
+      "cv_acuracia_desvio": 0.0373,
+      "teste_acuracia": 0.8644,
+      "teste_f1_macro": 0.8644,
+      "teste_log_loss": 0.4337
     },
     "arvore_rasa": {
-      "cv_acuracia_media": 0.8466,
-      "cv_acuracia_desvio": 0.0058,
-      "teste_acuracia": 0.8291,
-      "teste_f1_macro": 0.8288,
-      "teste_log_loss": 0.4816
+      "cv_acuracia_media": 0.8502,
+      "cv_acuracia_desvio": 0.0363,
+      "teste_acuracia": 0.8644,
+      "teste_f1_macro": 0.8644,
+      "teste_log_loss": 0.4109
     }
   }
 }
