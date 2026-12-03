@@ -31,6 +31,7 @@ FEATURES = [
     "ripple_pct", "ripple_7d", "ripple_max_7d", "ripple_tendencia", "dias_cintilando_30d",
     "horas_acumuladas", "ciclos_acumulados", "ciclos_7d",
     "potencia_w", "mes_sin", "mes_cos",
+    "cintilando_7d", "dias_desde_ultima_falha",
 ]
 
 
@@ -79,6 +80,7 @@ def construir_features(df: pd.DataFrame, catalogo: pd.DataFrame) -> pd.DataFrame
         "carga_rel_7d": ("carga_rel", "7D", "mean"), "carga_rel_30d": ("carga_rel", "30D", "mean"),
         "ripple_7d": ("ripple_pct", "7D", "mean"), "ripple_30d": ("ripple_pct", "30D", "mean"),
         "ripple_max_7d": ("ripple_pct", "7D", "max"), "dias_cintilando_30d": ("cintilando", "30D", "sum"),
+        "cintilando_7d": ("cintilando", "7D", "sum"),
         "ciclos_7d": ("ciclos_dia", "7D", "sum"),
     }
     # uma chamada por (janela, função), com todas as colunas juntas: muito mais rápido que por luminária
@@ -97,6 +99,10 @@ def construir_features(df: pd.DataFrame, catalogo: pd.DataFrame) -> pd.DataFrame
     df["ripple_tendencia"] = df["ripple_7d"] - df["ripple_30d"]
     mes = df["data"].dt.month
     df["mes_sin"], df["mes_cos"] = np.sin(2 * np.pi * mes / 12), np.cos(2 * np.pi * mes / 12)
+    df["_ult_falha"] = df["data"].where(df["falha"] == 1)
+    df["_ult_falha"] = df.groupby("id_luminaria")["_ult_falha"].transform(lambda s: s.ffill().shift(1))
+    df["dias_desde_ultima_falha"] = (df["data"] - df["_ult_falha"]).dt.days.fillna(730).clip(0, 730)
+    df = df.drop(columns=["_ult_falha"])
     return df
 
 

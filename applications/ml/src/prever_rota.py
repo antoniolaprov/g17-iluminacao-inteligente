@@ -44,7 +44,7 @@ import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.dummy import DummyClassifier
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LogisticRegression, LogisticRegressionCV
 from sklearn.metrics import accuracy_score, f1_score, log_loss
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.pipeline import make_pipeline
@@ -133,11 +133,50 @@ class RegraLado(ClassifierMixin, BaseEstimator):
         return np.column_stack([direita, 1 - direita])
 
 
+class RegraLadoOtimizada(ClassifierMixin, BaseEstimator):
+    """Regra sem ML que otimiza o limiar de dist_s1 no treino."""
+
+    def fit(self, X, y):
+        self.classes_ = np.array(CLASSES)
+        melhor_limiar, melhor_acc = 5.0, 0.0
+        for limiar in np.arange(0, 100, 1.0):
+            previsto = np.where(X["dist_s1"].to_numpy() < limiar, "direita", "esquerda")
+            acc = accuracy_score(y, previsto)
+            if acc > melhor_acc:
+                melhor_acc, melhor_limiar = acc, float(limiar)
+        self.limiar_ = melhor_limiar
+        return self
+
+    def predict(self, X):
+        return np.where(X["dist_s1"].to_numpy() < self.limiar_, "direita", "esquerda")
+
+    def predict_proba(self, X):
+        direita = (X["dist_s1"].to_numpy() < self.limiar_).astype(float)
+        return np.column_stack([direita, 1 - direita])
+
+
+def bootstrap_ci_acuracia(modelo, X, y, n: int = 1000, alfa: float = 0.05) -> tuple[float, float]:
+    rng = np.random.default_rng(SEMENTE)
+    idx = np.arange(len(y))
+    acuracias = []
+    for _ in range(n):
+        s = rng.choice(idx, size=len(idx), replace=True)
+        X_s = X.iloc[s] if hasattr(X, "iloc") else X[s]
+        y_s = y.iloc[s] if hasattr(y, "iloc") else y[s]
+        acuracias.append(accuracy_score(y_s, modelo.predict(X_s)))
+    return float(np.percentile(acuracias, 100 * alfa / 2)), float(np.percentile(acuracias, 100 * (1 - alfa / 2)))
+
+
 def candidatos() -> dict:
     return {
         "maioria": (DummyClassifier(strategy="most_frequent"), {"tipo": "baseline"}),
         "regra_lado": (RegraLado(), {"tipo": "regra", "limiar_cm": 5}),
+        "regra_lado_otimizada": (RegraLadoOtimizada(), {"tipo": "regra_otimizada"}),
         "regressao_logistica": (make_pipeline(StandardScaler(), LogisticRegression(C=1.0)), {"C": 1.0}),
+        "regressao_logistica_cv": (
+            make_pipeline(StandardScaler(), LogisticRegressionCV(Cs=[0.01, 0.1, 1.0, 10.0, 100.0], cv=5, scoring="accuracy")),
+            {"Cs": "0.01,0.1,1,10,100"},
+        ),
         "arvore_rasa": (DecisionTreeClassifier(max_depth=3, min_samples_leaf=10, random_state=SEMENTE),
                         {"max_depth": 3, "min_samples_leaf": 10}),
     }
@@ -190,7 +229,7 @@ def treinar(incluir_sinteticas: bool = True, usar_mlflow: bool = True) -> dict:
 
     if usar_mlflow:
         preparar_mlflow()
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEMENTE)
+    cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=SEMENTE)
     resultados = {}
     for nome, (modelo, params) in candidatos().items():
         cv_acc = cross_val_score(modelo, treino[FEATURES], treino["real"], cv=cv, scoring="accuracy")
@@ -212,7 +251,7 @@ def treinar(incluir_sinteticas: bool = True, usar_mlflow: bool = True) -> dict:
     print("\nComparação (escolha pela acurácia média na validação cruzada do treino):")
     print(tabela.sort_values("cv_acuracia_media", ascending=False).round(3).to_string())
 
-    treinaveis = ["regressao_logistica", "arvore_rasa"]
+    treinaveis = ["regressao_logistica", "arvore_rasa", "regressao_logistica_cv"]
     escolhido = max(treinaveis, key=lambda n: resultados[n]["cv_acuracia_media"])
     print(f"\nEscolhido: {escolhido} (cv {resultados[escolhido]['cv_acuracia_media']:.3f}; "
           f"regra do lado {resultados['regra_lado']['cv_acuracia_media']:.3f}; "
@@ -230,9 +269,16 @@ def treinar(incluir_sinteticas: bool = True, usar_mlflow: bool = True) -> dict:
     }
     METADADOS.write_text(json.dumps(metadados, ensure_ascii=False, indent=2), encoding="utf-8")
     if usar_mlflow:
+        ci_low, ci_high = bootstrap_ci_acuracia(modelo_final, df[FEATURES], df["real"])
         with mlflow.start_run(run_name=f"producao_{escolhido}"):
             mlflow.log_params({"modelo": escolhido, "treinado_com": "tudo", "linhas": len(df), **params})
             mlflow.set_tag("fase", "producao")
+            mlflow.set_tag("divisao_metodo", "temporal_75_25")
+            mlflow.set_tag("variabilidade_v1_v6", "dist_s1_consistencia_0.85_N_800")
+            mlflow.log_metrics({
+                "producao_acuracia_ci_low": round(ci_low, 4),
+                "producao_acuracia_ci_high": round(ci_high, 4),
+            })
             mlflow.log_dict(metadados, "metadados_rota.json")
             registrar(modelo_final, df[FEATURES].head(5))
     print(f"Modelo salvo em {MODELO}")
