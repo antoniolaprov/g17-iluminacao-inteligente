@@ -98,15 +98,18 @@ def precisao_top(df: pd.DataFrame, previsto: np.ndarray, por_taxa: bool = False,
 
 
 def medir(df: pd.DataFrame, previsto: np.ndarray, prefixo: str) -> dict:
-    """Calcula MAE, RMSE, R2 e precisao no top 10% (contagem e taxa)."""
+    """Calcula MAE, RMSE, R2, precisao no top 10% e dispersao de Pearson (contagem e taxa)."""
     real = df[ALVO].to_numpy()
     erro = previsto - real
+    previsto_pos = np.maximum(previsto, 1e-6)
+    pearson_disp = float(np.mean((real - previsto_pos) ** 2 / previsto_pos))
     return {
         f"{prefixo}_mae": float(np.mean(np.abs(erro))),
         f"{prefixo}_rmse": float(np.sqrt(np.mean(erro ** 2))),
         f"{prefixo}_r2": float(r2_score(real, previsto)),
         f"{prefixo}_precisao_top10": precisao_top(df, previsto),
         f"{prefixo}_precisao_top10_taxa": precisao_top(df, previsto, por_taxa=True),
+        f"{prefixo}_pearson_disp": round(pearson_disp, 4),
     }
 
 
@@ -456,19 +459,37 @@ def main() -> None:
             mlflow.set_tag("fase", "comparacao")
             tipo = "regra_heuristica" if nome.startswith("regra_") else "baseline_ml" if nome.startswith("baseline_") else "modelo_ml"
             mlflow.set_tag("tipo_candidato", tipo)
+            if metricas.get("cv_gap_mae_mean", 0) < 0:
+                mlflow.set_tag("aviso_cv", "cv_gap_negativo_possivelmente_sobreajustado")
 
             resultados[nome] = {**metricas, "run_id": run.info.run_id}
             folds_por_modelo[nome] = folds
             params_por_modelo[nome] = params_run
+
+    # B3.4: skill score vs persistência
+    mae_pers_val = resultados["regra_persistencia"]["val_mae"]
+    mae_pers_teste = resultados["regra_persistencia"]["teste_mae"]
+    for nome_ss, resultado_ss in resultados.items():
+        ss_val = round(1.0 - resultado_ss["val_mae"] / mae_pers_val, 4) if mae_pers_val > 0 else 0.0
+        ss_teste = round(1.0 - resultado_ss["teste_mae"] / mae_pers_teste, 4) if mae_pers_teste > 0 else 0.0
+        with mlflow.start_run(run_id=resultado_ss["run_id"]):
+            mlflow.log_metrics({
+                "val_skill_score_vs_persistencia": ss_val,
+                "teste_skill_score_vs_persistencia": ss_teste,
+            })
+        resultados[nome_ss]["val_skill_score_vs_persistencia"] = ss_val
+        resultados[nome_ss]["teste_skill_score_vs_persistencia"] = ss_teste
 
     tabela = pd.DataFrame(resultados).T.drop(columns="run_id").astype(float)
     colunas_resumo = [
         "ajuste_mae", "val_mae", "gap_val_ajuste_mae",
         "cv_ajuste_mae_mean", "cv_mae_mean", "cv_mae_std", "cv_gap_mae_mean",
         "val_r2", "teste_mae", "teste_rmse", "teste_r2", "teste_precisao_top10",
+        "val_skill_score_vs_persistencia", "teste_skill_score_vs_persistencia",
     ]
+    colunas_existentes = [c for c in colunas_resumo if c in tabela.columns]
     print("\nComparacao (tuning por TimeSeriesSplit; escolha pela MAE na validacao recente de 2024):")
-    print(tabela[colunas_resumo].sort_values("val_mae").round(3).to_string())
+    print(tabela[colunas_existentes].sort_values("val_mae").round(3).to_string())
 
     modelos_treinaveis = [n for n in resultados if not n.startswith("regra_")]
     escolhido = min(modelos_treinaveis, key=lambda n: resultados[n]["val_mae"])
@@ -520,6 +541,15 @@ def main() -> None:
     with mlflow.start_run(run_name=f"producao_{escolhido}"):
         mlflow.log_params({"modelo": escolhido, "treinado_com": "treino+teste", **params})
         mlflow.set_tag("fase", "producao")
+        rf_gap = resultados.get("random_forest", {}).get("cv_gap_mae_mean", float("inf"))
+        rf_teste_mae = resultados.get("random_forest", {}).get("teste_mae", float("nan"))
+        escolhido_gap = resultados[escolhido].get("cv_gap_mae_mean", float("nan"))
+        mlflow.set_tag(
+            "justificativa_escolha_modelo",
+            f"escolhido_por_menor_val_mae"
+            f"__escolhido={escolhido}__gap={escolhido_gap:.2f}"
+            f"__rf_gap={rf_gap:.2f}__rf_teste_mae={rf_teste_mae:.2f}",
+        )
         mlflow.log_artifact(str(SAIDA / "risco_por_bairro.csv"))
         mlflow.log_artifact(str(SAIDA / "metadados.json"))
         exemplo = df[FEATURES].head(5)

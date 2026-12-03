@@ -117,7 +117,7 @@ def amostrar(df: pd.DataFrame, semente: int = SEMENTE) -> pd.DataFrame:
     return df[manter]
 
 
-def folds_walk_forward(treino: pd.DataFrame, n: int = 3):
+def folds_walk_forward(treino: pd.DataFrame, n: int = 5):
     """Janela expansiva dentro do treino: treina até o dia D, valida de D+14 até o próximo corte."""
     datas = np.sort(treino["data"].unique())
     cortes = np.linspace(0, len(datas), n + 2).astype(int)[1:]
@@ -153,7 +153,10 @@ def medir(df: pd.DataFrame, prob: np.ndarray, prefixo: str, limiar: float | None
          f"{prefixo}_precision_at_k": p_k, f"{prefixo}_recall_at_k": r_k,
          f"{prefixo}_taxa_positivos": float(y.mean())}
     if 0 <= prob.min() and prob.max() <= 1:
-        m[f"{prefixo}_brier"] = float(brier_score_loss(y, prob))
+        brier = float(brier_score_loss(y, prob))
+        brier_naive = float(brier_score_loss(y, np.full_like(prob, y.mean())))
+        m[f"{prefixo}_brier"] = brier
+        m[f"{prefixo}_brier_skill_score"] = round(1.0 - brier / brier_naive if brier_naive > 0 else 0.0, 5)
     if limiar is not None:
         m[f"{prefixo}_f1"] = float(f1_score(y, prob >= limiar, zero_division=0))
     return m
@@ -360,7 +363,8 @@ def treinar(n_trials: int = 20, usar_mlflow: bool = True, com_robustez: bool = T
     prob_val = calibrado.predict_proba(validacao[FEATURES])[:, 1]
     limiar = limiar_f1(validacao["y"].to_numpy(), prob_val)
     prob_teste = calibrado.predict_proba(teste[FEATURES])[:, 1]
-    resultados[f"{escolhido}_calibrado"] = {**medir(validacao, prob_val, "val", limiar),
+    resultados[f"{escolhido}_calibrado"] = {"cv_pr_auc": melhores[escolhido]["cv_pr_auc"],
+                                            **medir(validacao, prob_val, "val", limiar),
                                             **medir(teste, prob_teste, "teste", limiar)}
 
     tabela = pd.DataFrame(resultados).T
@@ -402,7 +406,10 @@ def treinar(n_trials: int = 20, usar_mlflow: bool = True, com_robustez: bool = T
                 mlflow.log_metrics(metricas)
         with mlflow.start_run(run_name=f"producao_{escolhido}_calibrado"):
             mlflow.set_tag("fase", "producao")
+            k_sobre_n = round(CAPACIDADE_K / max(len(validacao), 1), 4)
             mlflow.log_params({"modelo": escolhido, "calibracao": metodo, "limiar_f1": round(limiar, 4),
+                               "limiar_metodo": "max_f1_na_validacao",
+                               "k_sobre_n": k_sobre_n,
                                **melhores[escolhido]["params"]})
             mlflow.log_metrics(resultados[f"{escolhido}_calibrado"])
             mlflow.log_dict(metadados, "metadados_falha.json")
