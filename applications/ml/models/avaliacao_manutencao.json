@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-11-28T21:53:44",
+  "gerado_em": "2026-12-07T17:29:59",
   "dias": 365,
   "intervalo_dias": 14,
   "sementes": [
@@ -19,7 +19,7 @@
     "k": 10,
     "reducao_noites_apagadas_preditiva_pct": 50.1,
     "reducao_noites_apagadas_aleatoria_pct": 15.5,
-    "reducao_queimas_preditiva_pct": 51.5,
+    "reducao_queimas_preditiva_pct": 51.0,
     "noites_evitadas_por_troca_preditiva": 1.58,
     "noites_evitadas_por_troca_aleatoria": 0.5
   },
@@ -58,16 +58,16 @@
       "politica": "preditiva",
       "k": 5,
       "sementes": 5,
-      "noites_apagadas_media": 553.8,
-      "queimas_media": 90.4,
-      "noites_apagadas_cpted_alta_media": 63.2,
-      "reducao_noites_apagadas_pct": 34.2,
-      "reducao_noites_apagadas_desvio": 4.9,
-      "reducao_queimas_pct": 34.0,
+      "noites_apagadas_media": 544.6,
+      "queimas_media": 88.2,
+      "noites_apagadas_cpted_alta_media": 65.0,
+      "reducao_noites_apagadas_pct": 35.4,
+      "reducao_noites_apagadas_desvio": 2.6,
+      "reducao_queimas_pct": 35.9,
       "trocas_preventivas": 135,
-      "intervencoes_media": 225.4,
-      "noites_evitadas_por_troca": 2.16,
-      "pct_trocas_em_cintilantes": 75.0
+      "intervencoes_media": 223.2,
+      "noites_evitadas_por_troca": 2.23,
+      "pct_trocas_em_cintilantes": 72.7
     },
     {
       "politica": "aleatoria",
@@ -88,16 +88,16 @@
       "politica": "preditiva",
       "k": 10,
       "sementes": 5,
-      "noites_apagadas_media": 418.6,
-      "queimas_media": 66.4,
-      "noites_apagadas_cpted_alta_media": 49.8,
+      "noites_apagadas_media": 420.4,
+      "queimas_media": 67.2,
+      "noites_apagadas_cpted_alta_media": 41.6,
       "reducao_noites_apagadas_pct": 50.1,
-      "reducao_noites_apagadas_desvio": 6.1,
-      "reducao_queimas_pct": 51.5,
+      "reducao_noites_apagadas_desvio": 4.7,
+      "reducao_queimas_pct": 51.0,
       "trocas_preventivas": 270,
-      "intervencoes_media": 336.4,
+      "intervencoes_media": 337.2,
       "noites_evitadas_por_troca": 1.58,
-      "pct_trocas_em_cintilantes": 35.9
+      "pct_trocas_em_cintilantes": 33.9
     },
     {
       "politica": "aleatoria",
@@ -118,16 +118,16 @@
       "politica": "preditiva",
       "k": 20,
       "sementes": 5,
-      "noites_apagadas_media": 306.6,
-      "queimas_media": 50.2,
-      "noites_apagadas_cpted_alta_media": 30.8,
-      "reducao_noites_apagadas_pct": 63.5,
-      "reducao_noites_apagadas_desvio": 5.2,
-      "reducao_queimas_pct": 63.5,
+      "noites_apagadas_media": 307.2,
+      "queimas_media": 49.6,
+      "noites_apagadas_cpted_alta_media": 26.6,
+      "reducao_noites_apagadas_pct": 63.3,
+      "reducao_noites_apagadas_desvio": 5.1,
+      "reducao_queimas_pct": 63.9,
       "trocas_preventivas": 540,
-      "intervencoes_media": 590.2,
+      "intervencoes_media": 589.6,
       "noites_evitadas_por_troca": 1.0,
-      "pct_trocas_em_cintilantes": 15.3
+      "pct_trocas_em_cintilantes": 14.5
     }
   ],
   "execucoes": [
@@ -160,12 +160,12 @@
       "semente": 101,
       "k": 5,
       "dias": 365,
-      "noites_apagadas": 534,
-      "noites_apagadas_cpted_alta": 33,
-      "queimas": 86,
+      "noites_apagadas": 529,
+      "noites_apagadas_cpted_alta": 41,
+      "queimas": 87,
       "trocas_preventivas": 135,
-      "trocas_em_cintilantes": 96,
-      "dano_medio_trocadas": 0.8837
+      "trocas_em_cintilantes": 94,
+      "dano_medio_trocadas": 0.8819
     },
     {
       "politica": "aleatoria",
@@ -184,12 +184,12 @@
       "semente": 101,
       "k": 10,
       "dias": 365,
-      "noites_apagadas": 384,
-      "noites_apagadas_cpted_alta": 18,
-      "queimas": 62,
+      "noites_apagadas": 406,
+      "noites_apagadas_cpted_alta": 28,
+      "queimas": 66,
       "trocas_preventivas": 270,
-      "trocas_em_cintilantes": 92,
-      "dano_medio_trocadas": 0.6949
+      "trocas_em_cintilantes": 93,
+      "dano_medio_trocadas": 0.6808
     },
     {
       "politica": "aleatoria",
@@ -208,12 +208,12 @@
       "semente": 101,
       "k": 20,
       "dias": 365,
-      "noites_apagadas": 325,
-      "noites_apagadas_cpted_alta": 48,
-      "queimas": 56,
+      "noites_apagadas": 355,
+      "noites_apagadas_cpted_alta": 25,
+      "queimas": 59,
       "trocas_preventivas": 540,
-      "trocas_em_cintilantes": 81,
-      "dano_medio_trocadas": 0.44
+      "trocas_em_cintilantes": 80,
+      "dano_medio_trocadas": 0.4049
     },
     {
       "politica": "reativa",
@@ -244,12 +244,12 @@
       "semente": 102,
       "k": 5,
       "dias": 365,
-      "noites_apagadas": 547,
-      "noites_apagadas_cpted_alta": 83,
-      "queimas": 90,
+      "noites_apagadas": 592,
+      "noites_apagadas_cpted_alta": 81,
+      "queimas": 99,
       "trocas_preventivas": 135,
-      "trocas_em_cintilantes": 105,
-      "dano_medio_trocadas": 0.8855
+      "trocas_em_cintilantes": 102,
+      "dano_medio_trocadas": 0.8994
     },
     {
       "politica": "aleatoria",
@@ -268,12 +268,12 @@
       "semente": 102,
       "k": 10,
       "dias": 365,
-      "noites_apagadas": 386,
-      "noites_apagadas_cpted_alta": 51,
-      "queimas": 66,
+      "noites_apagadas": 404,
+      "noites_apagadas_cpted_alta": 62,
+      "queimas": 67,
       "trocas_preventivas": 270,
-      "trocas_em_cintilantes": 93,
-      "dano_medio_trocadas": 0.7102
+      "trocas_em_cintilantes": 89,
+      "dano_medio_trocadas": 0.698
     },
     {
       "politica": "aleatoria",
@@ -292,12 +292,12 @@
       "semente": 102,
       "k": 20,
       "dias": 365,
-      "noites_apagadas": 266,
-      "noites_apagadas_cpted_alta": 28,
-      "queimas": 44,
+      "noites_apagadas": 276,
+      "noites_apagadas_cpted_alta": 24,
+      "queimas": 46,
       "trocas_preventivas": 540,
-      "trocas_em_cintilantes": 82,
-      "dano_medio_trocadas": 0.4585
+      "trocas_em_cintilantes": 80,
+      "dano_medio_trocadas": 0.4328
     },
     {
       "politica": "reativa",
@@ -328,12 +328,12 @@
       "semente": 103,
       "k": 5,
       "dias": 365,
-      "noites_apagadas": 636,
-      "noites_apagadas_cpted_alta": 76,
-      "queimas": 100,
+      "noites_apagadas": 574,
+      "noites_apagadas_cpted_alta": 79,
+      "queimas": 92,
       "trocas_preventivas": 135,
-      "trocas_em_cintilantes": 110,
-      "dano_medio_trocadas": 0.9064
+      "trocas_em_cintilantes": 109,
+      "dano_medio_trocadas": 0.9169
     },
     {
       "politica": "aleatoria",
@@ -352,12 +352,12 @@
       "semente": 103,
       "k": 10,
       "dias": 365,
-      "noites_apagadas": 478,
-      "noites_apagadas_cpted_alta": 86,
-      "queimas": 73,
+      "noites_apagadas": 510,
+      "noites_apagadas_cpted_alta": 63,
+      "queimas": 80,
       "trocas_preventivas": 270,
-      "trocas_em_cintilantes": 121,
-      "dano_medio_trocadas": 0.7509
+      "trocas_em_cintilantes": 103,
+      "dano_medio_trocadas": 0.7278
     },
     {
       "politica": "aleatoria",
@@ -376,12 +376,12 @@
       "semente": 103,
       "k": 20,
       "dias": 365,
-      "noites_apagadas": 387,
-      "noites_apagadas_cpted_alta": 47,
-      "queimas": 63,
+      "noites_apagadas": 336,
+      "noites_apagadas_cpted_alta": 48,
+      "queimas": 58,
       "trocas_preventivas": 540,
-      "trocas_em_cintilantes": 86,
-      "dano_medio_trocadas": 0.4615
+      "trocas_em_cintilantes": 85,
+      "dano_medio_trocadas": 0.4407
     },
     {
       "politica": "reativa",
@@ -412,12 +412,12 @@
       "semente": 104,
       "k": 5,
       "dias": 365,
-      "noites_apagadas": 546,
-      "noites_apagadas_cpted_alta": 52,
-      "queimas": 93,
+      "noites_apagadas": 538,
+      "noites_apagadas_cpted_alta": 64,
+      "queimas": 86,
       "trocas_preventivas": 135,
-      "trocas_em_cintilantes": 96,
-      "dano_medio_trocadas": 0.8724
+      "trocas_em_cintilantes": 94,
+      "dano_medio_trocadas": 0.8553
     },
     {
       "politica": "aleatoria",
@@ -436,12 +436,12 @@
       "semente": 104,
       "k": 10,
       "dias": 365,
-      "noites_apagadas": 462,
-      "noites_apagadas_cpted_alta": 46,
-      "queimas": 68,
+      "noites_apagadas": 395,
+      "noites_apagadas_cpted_alta": 26,
+      "queimas": 60,
       "trocas_preventivas": 270,
-      "trocas_em_cintilantes": 84,
-      "dano_medio_trocadas": 0.6943
+      "trocas_em_cintilantes": 86,
+      "dano_medio_trocadas": 0.6833
     },
     {
       "politica": "aleatoria",
@@ -460,12 +460,12 @@
       "semente": 104,
       "k": 20,
       "dias": 365,
-      "noites_apagadas": 269,
-      "noites_apagadas_cpted_alta": 5,
-      "queimas": 44,
+      "noites_apagadas": 271,
+      "noites_apagadas_cpted_alta": 15,
+      "queimas": 41,
       "trocas_preventivas": 540,
-      "trocas_em_cintilantes": 85,
-      "dano_medio_trocadas": 0.4556
+      "trocas_em_cintilantes": 72,
+      "dano_medio_trocadas": 0.425
     },
     {
       "politica": "reativa",
@@ -496,12 +496,12 @@
       "semente": 105,
       "k": 5,
       "dias": 365,
-      "noites_apagadas": 506,
-      "noites_apagadas_cpted_alta": 72,
-      "queimas": 83,
+      "noites_apagadas": 490,
+      "noites_apagadas_cpted_alta": 60,
+      "queimas": 77,
       "trocas_preventivas": 135,
-      "trocas_em_cintilantes": 99,
-      "dano_medio_trocadas": 0.8619
+      "trocas_em_cintilantes": 92,
+      "dano_medio_trocadas": 0.8546
     },
     {
       "politica": "aleatoria",
@@ -520,12 +520,12 @@
       "semente": 105,
       "k": 10,
       "dias": 365,
-      "noites_apagadas": 383,
-      "noites_apagadas_cpted_alta": 48,
+      "noites_apagadas": 387,
+      "noites_apagadas_cpted_alta": 29,
       "queimas": 63,
       "trocas_preventivas": 270,
-      "trocas_em_cintilantes": 94,
-      "dano_medio_trocadas": 0.6972
+      "trocas_em_cintilantes": 87,
+      "dano_medio_trocadas": 0.6737
     },
     {
       "politica": "aleatoria",
@@ -544,12 +544,12 @@
       "semente": 105,
       "k": 20,
       "dias": 365,
-      "noites_apagadas": 286,
-      "noites_apagadas_cpted_alta": 26,
+      "noites_apagadas": 298,
+      "noites_apagadas_cpted_alta": 21,
       "queimas": 44,
       "trocas_preventivas": 540,
-      "trocas_em_cintilantes": 78,
-      "dano_medio_trocadas": 0.4386
+      "trocas_em_cintilantes": 74,
+      "dano_medio_trocadas": 0.4168
     }
   ]
 }

@@ -18,7 +18,7 @@ Uso (no código):
 import numpy as np
 import pandas as pd
 
-from parque_features import FEATURES
+from parque_features import features_do_modelo
 
 
 def num(valor: float, casas: int = 1, sinal: bool = False) -> str:
@@ -34,6 +34,9 @@ def _direcao(v: float) -> str:
 # Frase para cada atributo, no formato que o gestor entende. v é o valor do atributo.
 TEXTOS = {
     "dias_cintilando_30d": lambda v: f"cintilou em {num(v, 0)} dos últimos 30 dias",
+    "cintilando_7d": lambda v: f"cintilou em {num(v, 0)} dos últimos 7 dias",
+    "dias_desde_ultima_falha": lambda v: ("sem queima registrada nos últimos 2 anos" if v >= 730
+                                          else f"{num(v, 0)} dias desde a última queima"),
     "ripple_pct": lambda v: f"ondulação da corrente de {num(v)}% no último dia",
     "ripple_7d": lambda v: f"ondulação da corrente alta na semana (média de {num(v)}%)",
     "ripple_max_7d": lambda v: f"pico de ondulação da corrente de {num(v)}% na semana",
@@ -98,7 +101,7 @@ def _contribuicoes_floresta(m, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]
 def contribuicoes(modelo, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, str]:
     """Matriz (linhas x atributos) de contribuições, valor de base e a escala usada."""
     m = modelo_base(modelo)
-    X = X[FEATURES]
+    X = X[features_do_modelo(modelo)]
     if hasattr(m, "get_booster"):
         c, b = _contribuicoes_xgboost(m, X)
         return c, b, "log-odds"
@@ -108,15 +111,15 @@ def contribuicoes(modelo, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, str]
     raise TypeError(f"Explicação não disponível para o modelo {type(m).__name__}")
 
 
-def _fatores(linha: pd.Series, contrib: np.ndarray) -> list[dict]:
+def _fatores(linha: pd.Series, contrib: np.ndarray, colunas: list[str]) -> list[dict]:
     fatores = []
-    for atributo, valor_c in zip(FEATURES, contrib):
+    for atributo, valor_c in zip(colunas, contrib):
         if atributo in EPOCA:
             continue
         valor = float(linha[atributo])
         fatores.append({"atributo": atributo, "valor": round(valor, 4), "contribuicao": round(float(valor_c), 4),
                         "texto": TEXTOS[atributo](valor) if atributo in TEXTOS else f"{atributo} = {num(valor, 2)}"})
-    epoca = float(sum(c for a, c in zip(FEATURES, contrib) if a in EPOCA))
+    epoca = float(sum(c for a, c in zip(colunas, contrib) if a in EPOCA))
     fatores.append({"atributo": "mes", "valor": None, "contribuicao": round(epoca, 4),
                     "texto": "época do ano (a sazonalidade da Emlurb tem mais falhas em julho e agosto)"})
     return fatores
@@ -127,10 +130,11 @@ def explicar(modelo, linhas: pd.DataFrame, top: int = 3) -> list[dict]:
     if linhas.empty:
         return []
     c, base, escala = contribuicoes(modelo, linhas)
-    prob = modelo.predict_proba(linhas[FEATURES])[:, 1]
+    colunas = features_do_modelo(modelo)
+    prob = modelo.predict_proba(linhas[colunas])[:, 1]
     saida = []
     for i, (_, linha) in enumerate(linhas.iterrows()):
-        fatores = sorted(_fatores(linha, c[i]), key=lambda f: f["contribuicao"], reverse=True)
+        fatores = sorted(_fatores(linha, c[i], colunas), key=lambda f: f["contribuicao"], reverse=True)
         aumentam = [f for f in fatores if f["contribuicao"] > 0][:top]
         reduzem = [f for f in reversed(fatores) if f["contribuicao"] < 0][:top]
         saida.append({

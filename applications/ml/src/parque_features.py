@@ -119,6 +119,26 @@ def rotular(df: pd.DataFrame, janela: int = JANELA_DIAS) -> pd.DataFrame:
     return df
 
 
+def features_do_modelo(modelo) -> list[str]:
+    """Os atributos com que o modelo salvo foi treinado, na ordem dele. Use sempre esta lista para
+    prever: se FEATURES ganhar um atributo novo no código e o modelo salvo ainda for o antigo, a
+    previsão continua funcionando até o próximo retreino (em vez de quebrar o pipeline e a API)."""
+    m = modelo
+    for _ in range(5):
+        nomes = getattr(m, "feature_names_in_", None)
+        if nomes is not None:
+            return [str(n) for n in nomes]
+        if hasattr(m, "calibrated_classifiers_"):
+            m = m.calibrated_classifiers_[0].estimator
+        elif m.__class__.__name__ == "FrozenEstimator":
+            m = m.estimator
+        else:
+            break
+    if hasattr(m, "get_booster") and m.get_booster().feature_names:
+        return list(m.get_booster().feature_names)
+    return list(FEATURES)
+
+
 def linhas_para_modelo(df: pd.DataFrame) -> pd.Series:
     """Linhas em que faz sentido prever: luminária acesa e com os atributos calculados."""
     return (df["estado"] != "APAGADA") & df[FEATURES].notna().all(axis=1)

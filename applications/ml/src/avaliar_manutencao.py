@@ -48,7 +48,7 @@ sys.path.insert(0, str(APLICACOES))
 sys.path.insert(0, str(APLICACOES / "simulador"))
 from cpted import nivel, score_cpted  # noqa: E402
 from parque import ARQ_CALIBRACAO, Parque, carregar_premissas  # noqa: E402
-from parque_features import FEATURES, construir_features, limpar_telemetria, linhas_para_modelo  # noqa: E402
+from parque_features import construir_features, features_do_modelo, limpar_telemetria, linhas_para_modelo  # noqa: E402
 
 MODELO = RAIZ / "models" / "modelo_falha.joblib"
 SAIDA = RAIZ / "models" / "avaliacao_manutencao.json"
@@ -94,7 +94,7 @@ def escolher(politica: str, parque: Parque, historico: list[pd.DataFrame], k: in
     df = construir_features(limpo, parque.catalogo)
     ultimo = df.sort_values("data").groupby("id_luminaria").tail(1)
     ultimo = ultimo[linhas_para_modelo(ultimo)]
-    prob = pd.Series(modelo.predict_proba(ultimo[FEATURES])[:, 1], index=ultimo["id_luminaria"])
+    prob = pd.Series(modelo.predict_proba(ultimo[features_do_modelo(modelo)])[:, 1], index=ultimo["id_luminaria"])
     posicao = {lum: i for i, lum in enumerate(parque.catalogo["id_luminaria"])}
     ordem = [posicao[lum] for lum in prob.sort_values(ascending=False).index]
     ordem = [i for i in ordem if i in set(candidatas)]

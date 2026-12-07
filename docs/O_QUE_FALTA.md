@@ -45,7 +45,8 @@
   previsão. As figuras estão em `docs/figuras/manutencao/`.
 - **Cuidados:**
   - Os resultados do modelo de falha são sobre **dados simulados** (proposta, g.5).
-  - Mostre a PR-AUC de **validação e de teste**. Em três treinos ela variou de 0,067 a 0,098.
+  - Mostre a PR-AUC de **validação e de teste**. Em 5 treinos ela variou de 0,045 a 0,098 (o teste anda no
+    tempo conforme o banco cresce); o modelo atual, de 07/12, tem 0,050 no teste.
   - Cite a queda da PR-AUC no teste de robustez como limitação.
 - **Pronto quando:** `docs/Projeto_Embarcados_Grupo17.pdf` estiver commitado e enviado no Classroom com
   o link do GitHub.
@@ -297,16 +298,30 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
   |---|---|---|
   | Reativa | 846 | — |
   | Aleatória | 710 | −15,5% |
-  | **Preditiva** | **419** | **−50,1% (±6,1)** |
+  | **Preditiva** | **420** | **−50,1% (±4,7)** |
 
   Cada troca guiada pelo modelo evita **1,58 noite** de rua escura, contra **0,50** de uma troca ao
-  acaso. As queimas caem 51,5%.
+  acaso. As queimas caem 51%. Refeito em 07/12 com o modelo retreinado: resultado igual.
 - **Onde ver:** a aba **Impacto** do painel do gestor, `GET /manutencao/avaliacao`, o MLflow
   (`falha_14d`, run `avaliacao_politicas_manutencao`) e `ml/models/avaliacao_manutencao.json`.
 - **Limitações:**
   - a troca preventiva é tratada como perfeita (a luminária volta nova);
   - a preditiva faz mais intervenções no total do que a reativa (336 contra 138 por ano com k = 10);
   - os dados são simulados.
+
+### ✅ T23 · Modelo de falha retreinado com os atributos novos do Felipe 🤖
+> **07/12 (Antônio + Claude):** concluída. Em 03/12 entraram 2 atributos novos (`cintilando_7d` e
+> `dias_desde_ultima_falha`), mas o modelo salvo ainda era o antigo, de 24 atributos. Por isso o GitHub
+> Actions ficou vermelho e a previsão e a explicação quebrariam no pipeline e na API.
+- **O que foi feito:**
+  - o pipeline, a API e a simulação passaram a usar a lista de atributos gravada no próprio modelo
+    (`parque_features.features_do_modelo`);
+  - o modelo foi retreinado com os 26 atributos;
+  - a simulação de impacto foi refeita (deu o mesmo −50%);
+  - o notebook 03 foi executado de novo;
+  - entraram 2 testes: um prova que a previsão aguenta o descompasso, e o outro avisa quando alguém muda
+    `FEATURES` sem retreinar.
+- **Resultado:** 91 testes passando.
 
 ### ✅ T22 · Mostrar por que cada luminária está em risco 🤖
 > **28/11 (Antônio + Claude):** concluída.
@@ -339,13 +354,13 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
 | Prova de impacto: preditiva × aleatória × reativa (−50% de noites de rua escura) | `applications/ml/src/avaliar_manutencao.py`, aba Impacto |
 | Explicação de cada previsão ("por que este risco") | `applications/ml/src/explicar_falha.py`, aba Luminária |
 | K-Means de zonas, referência cadastral do P01, revisão de UX, CI no GitHub | T19, T20, T8, T18 |
-| Testes automáticos (89, rodando também no GitHub Actions) | `applications/tests/`, `.github/workflows/testes.yml` |
+| Testes automáticos (91, rodando também no GitHub Actions) | `applications/tests/`, `.github/workflows/testes.yml` |
 
 ## Como conferir que está tudo funcionando
 
 1. `INICIAR_DEMO.bat` → responda N → espere as páginas abrirem.
 2. Os testes: `cd applications` e `docker compose run --rm --no-deps api python -m pytest tests -q`
-   (tem que dar "89 passed").
+   (tem que dar "91 passed").
 3. A aba **Impacto** do painel mostra a redução de noites de rua escura, e a aba **Luminária** mostra
    "Por que este risco".
 4. Http://localhost:8501 mostra o mapa com as 500 luminárias, e a aba "Dimerização" mostra "0 violações".

@@ -35,7 +35,7 @@ sys.path.insert(0, str(APLICACOES))
 from banco_parque import contar, executar, gravar, ler  # noqa: E402
 from cpted import pesos_ahp, priorizar as ranking_cpted, score_cpted, nivel  # noqa: E402
 from dimerizacao import comando_poste, economia, plano, teste_seguranca  # noqa: E402
-from parque_features import FEATURES, construir_features, limpar_telemetria, linhas_para_modelo  # noqa: E402
+from parque_features import construir_features, features_do_modelo, limpar_telemetria, linhas_para_modelo  # noqa: E402
 
 MODELO = RAIZ / "models" / "modelo_falha.joblib"
 METADADOS = RAIZ / "models" / "metadados_falha.json"
@@ -92,7 +92,8 @@ def prever(limpo: pd.DataFrame | None = None) -> pd.DataFrame:
     pode = linhas_para_modelo(ultimo)
     ultimo["prob_falha_14d"] = float("nan")
     if pode.any():
-        ultimo.loc[pode, "prob_falha_14d"] = modelo.predict_proba(ultimo.loc[pode, FEATURES])[:, 1]
+        colunas = features_do_modelo(modelo)          # os atributos do modelo salvo, mesmo que FEATURES mude
+        ultimo.loc[pode, "prob_falha_14d"] = modelo.predict_proba(ultimo.loc[pode, colunas])[:, 1]
     limiar = meta.get("limiar_f1", 0.5)
     previsao = pd.DataFrame({
         "data_ref": data_ref.date().isoformat(), "id_luminaria": ultimo["id_luminaria"],

@@ -37,11 +37,11 @@ que tinha virado um modelo de risco por bairro com os chamados da Emlurb. Esse m
 
 | Verificação | Resultado |
 |---|---|
-| Testes automáticos (`applications/tests/`) | 89 passando (28/11), incluindo o teste de segurança da dimerização; também no GitHub Actions a cada push |
+| Testes automáticos (`applications/tests/`) | 91 passando (07/12), incluindo o teste de segurança da dimerização; também no GitHub Actions a cada push |
 | Fluxo ao vivo no Docker | parque → MQTT → ingestor → PostgreSQL → pipeline → API → painel do gestor, rodando |
 | DAGs no Airflow | `g17_falha_14d` (validar → prever → priorizar → dimerizar), `g17_falha_14d_treino` (garantir histórico → treinar → rodar pipeline) e `g17_risco_bairro` (com a nova tarefa `treinar_anomalia`): runs verdes |
-| Modelo de falha (teste) | XGBoost calibrado: PR-AUC 0,071 (regras 0,020 e 0,038; aleatório 0,010), ROC-AUC 0,77, precision@10 0,12, recall@10 0,23, Brier 0,010. Em três treinos no mesmo dia a PR-AUC de teste variou de 0,067 a 0,098, sempre acima dos baselines |
-| Robustez (premissas alteradas) | PR-AUC de 0,034 a 0,058: o modelo perde desempenho fora das premissas exatas (limitação) |
+| Modelo de falha (teste) | Modelo retreinado em 07/12 com 26 atributos e ~1 milhão de leituras: XGBoost com PR-AUC de 0,050 (calibrado: 0,045), contra 0,020 da melhor regra e 0,011 do aleatório; ROC-AUC de 0,75; Brier de 0,011. Em 5 treinos, a PR-AUC de teste variou de 0,045 a 0,098, sempre acima dos baselines |
+| Robustez (premissas alteradas) | PR-AUC de 0,032 a 0,057: o modelo perde desempenho fora das premissas exatas (limitação) |
 | Score CPTED | CR = 0,008; ranking estável com ±20% nos pesos (Spearman ≥ 0,98, top-20 ≥ 80%) |
 | Dimerização | 6.000 comandos, 0 violações; economia de 27% por noite |
 | Coerência do simulador com a Emlurb | taxa de 2,46% ao mês (real: 2,39%); sazonalidade com correlação de 0,74 |

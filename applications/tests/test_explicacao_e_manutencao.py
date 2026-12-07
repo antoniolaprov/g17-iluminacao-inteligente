@@ -108,3 +108,29 @@ def test_resumo_calcula_reducao_e_eficiencia():
     assert resumo[("preditiva", 10)]["noites_evitadas_por_troca"] == 2.5
     assert resumo[("aleatoria", 10)]["noites_evitadas_por_troca"] == 0.5
     assert resumo[("preditiva", 10)]["pct_trocas_em_cintilantes"] == 75.0
+
+
+# ---------------- modelo salvo x atributos do código ----------------
+def test_previsao_usa_os_atributos_do_modelo_mesmo_se_o_codigo_mudar(dados_e_modelo):
+    """Se FEATURES ganhar um atributo novo e o modelo salvo ainda for o antigo, prever e explicar
+    continuam funcionando com os atributos com que o modelo foi treinado (até o retreino)."""
+    from explicar_falha import explicar
+    from parque_features import features_do_modelo
+    df, _, _ = dados_e_modelo
+    antigos = FEATURES[:-2]
+    velho = XGBClassifier(n_estimators=20, max_depth=3, random_state=17).fit(df[antigos], df["y"])
+    calibrado = CalibratedClassifierCV(FrozenEstimator(velho), method="sigmoid").fit(df[antigos], df["y"])
+    assert features_do_modelo(calibrado) == antigos
+    linhas = df.head(3)                       # tem todos os atributos atuais, inclusive os novos
+    assert len(explicar(calibrado, linhas)) == 3
+
+
+def test_modelo_salvo_foi_treinado_com_os_atributos_atuais():
+    """Quem mudar FEATURES em parque_features.py precisa retreinar o modelo:
+    docker compose run --rm --no-deps pipeline python ml/src/treinar_falha.py"""
+    import json
+    from pathlib import Path
+    meta = json.loads((Path(__file__).resolve().parents[1] / "ml" / "models" / "metadados_falha.json").read_text(encoding="utf-8"))
+    assert meta["features"] == FEATURES, (
+        "O modelo salvo (ml/models/modelo_falha.joblib) foi treinado com outros atributos. "
+        "Retreine com: docker compose run --rm --no-deps pipeline python ml/src/treinar_falha.py")

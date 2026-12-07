@@ -163,7 +163,7 @@ luminária.
 | **Proposta:** notebook do modelo de falha (EDA, limpeza, comparação, curvas, robustez) | **Pronto** | `applications/ml/notebooks/03_falha_14d.ipynb` |
 | **Prova de impacto:** manutenção preditiva × aleatória × reativa | **Pronto** (28/11): −50% de noites de rua escura com 10 trocas por quinzena (aleatória com o mesmo esforço: −16%) | `applications/ml/src/avaliar_manutencao.py`, aba Impacto do painel |
 | **Explicação das previsões** ("por que este risco") | **Pronto** (28/11): contribuições SHAP do próprio XGBoost em linguagem simples | `applications/ml/src/explicar_falha.py`, aba Luminária do painel |
-| Testes automáticos (pytest) | **Prontos**: 89 testes, rodando também no GitHub Actions a cada push | `applications/tests/`, `.github/workflows/testes.yml` |
+| Testes automáticos (pytest) | **Prontos**: 91 testes, rodando também no GitHub Actions a cada push | `applications/tests/`, `.github/workflows/testes.yml` |
 | Relatório CSBC | **Não começado** (escrito pelo grupo) | `docs/` |
 
 ---
@@ -377,46 +377,63 @@ fatores latentes e falhas externas. A taxa (2,46% ao mês, contra 2,39% da Emlur
 (correlação de 0,74) são calibradas com os chamados reais. Premissas e fontes:
 [`PREMISSAS_SIMULADOR.md`](PREMISSAS_SIMULADOR.md).
 
-**Rótulo e atributos** (`ml/src/parque_features.py`): y(t) = 1 se falhar em (t, t+14]. Os 24 atributos
-usam só o passado: temperatura (24 h, 7 e 30 dias, tendência, máxima), tensão máxima e mínima de 7
-dias, surtos (7/30/90 dias), carga relativa (corrente × tensão ÷ potência esperada), ripple (atual, 7
-dias, máximo, tendência), dias cintilando em 30, horas e ciclos acumulados, potência e mês (seno e
-cosseno). Linhas com a luminária apagada ficam fora. 1,12% das linhas são positivas.
+**Rótulo e atributos** (`ml/src/parque_features.py`): y(t) = 1 se falhar em (t, t+14]. Os 26 atributos
+usam só o passado:
+- temperatura: 24 h, 7 e 30 dias, tendência e máxima;
+- tensão: máxima e mínima de 7 dias;
+- surtos: 7, 30 e 90 dias;
+- carga relativa: corrente × tensão ÷ potência esperada;
+- ripple: atual, 7 dias, máximo e tendência;
+- dias cintilando em 7 e em 30 dias;
+- dias desde a última queima;
+- horas e ciclos acumulados, potência e mês (seno e cosseno).
+
+"Dias cintilando em 7" e "dias desde a última queima" foram acrescentados pelo Felipe em 03/12. Linhas
+com a luminária apagada ficam fora. Cerca de 1,1% das linhas são positivas.
 
 **Protocolo** (`ml/src/treinar_falha.py`): divisão por data em treino (~70% dos dias), validação
-(~15%) e teste (~15%), com 14 dias de intervalo entre eles. No modelo em produção: treino de 31/01/2024 a
-28/10/2025, validação de 11/11/2025 a 16/03/2026, teste de 30/03/2026 a 17/08/2026 (os períodos andam
-quando chegam dias novos). Optuna (20 tentativas por modelo, TPE) com validação walk-forward de 3
-dobras dentro do treino. No treino fica 1 em cada 4 negativos e todos os positivos; a calibração
-(Platt ou isotônica, escolhida pelo Brier na validação) corrige as probabilidades. O modelo é escolhido
-pela PR-AUC na validação.
+(~15%) e teste (~15%), com 14 dias de intervalo entre eles. Os períodos andam quando chegam dias novos:
+o serviço `parque` acrescenta um dia simulado a cada 30 s enquanto a demo está ligada. No modelo em
+produção (treinado em 07/12), o banco já tinha cerca de 1 milhão de leituras: treino de 31/01/2024 a
+21/01/2028, validação de 04/02/2028 a 30/11/2028 e teste de 14/12/2028 a 24/10/2029. O Optuna faz 20
+tentativas por modelo (TPE), com validação walk-forward de 5 dobras dentro do treino. No treino fica 1 em
+cada 4 negativos e todos os positivos; a calibração (Platt ou isotônica, escolhida pelo Brier na
+validação) corrige as probabilidades. O modelo é escolhido pela PR-AUC na validação.
 
-**Resultados do modelo em produção** (`ml/models/metadados_falha.json`, treinado pelo DAG
-`g17_falha_14d_treino` em 26/11, 21h31; os atuais também em `GET /falha/metricas`):
+**Atenção para quem mexer nos atributos:** o pipeline, a API e a simulação de impacto usam a lista de
+atributos gravada no próprio modelo (`features_do_modelo`), então mudar `FEATURES` sem retreinar não
+quebra nada. Mesmo assim, o teste `test_modelo_salvo_foi_treinado_com_os_atributos_atuais` falha até
+alguém retreinar com
+`docker compose run --rm --no-deps pipeline python ml/src/treinar_falha.py` (cerca de 25 min).
+
+**Resultados do modelo em produção** (`ml/models/metadados_falha.json`, treinado em 07/12, 17h25; os
+atuais também em `GET /falha/metricas` e no MLflow, `falha_14d`, versão mais nova do modelo registrado):
 
 | Modelo | PR-AUC val. | PR-AUC teste | ROC-AUC | precision@10 | recall@10 | Brier |
 |---|---|---|---|---|---|---|
-| **XGBoost calibrado (produção, isotônica)** | 0,062 | **0,071** | 0,77 | 0,12 | 0,23 | **0,010** |
-| XGBoost sem calibrar | 0,057 | 0,080 | 0,80 | 0,11 | 0,23 | 0,204 |
-| Random Forest | 0,047 | 0,076 | 0,80 | 0,09 | 0,17 | 0,190 |
-| Regra: temperatura de 7 dias (melhor baseline na validação) | 0,032 | 0,020 | 0,59 | 0,04 | 0,11 | — |
-| Regra: horas acumuladas | 0,020 | 0,038 | 0,67 | 0,02 | 0,03 | — |
-| Aleatório estratificado | 0,013 | 0,010 | 0,50 | 0,01 | 0,02 | 0,021 |
+| **XGBoost calibrado (produção, isotônica)** | 0,058 | **0,045** | 0,75 | 0,10 | 0,19 | **0,011** |
+| XGBoost sem calibrar (escolhido na validação) | 0,057 | 0,050 | 0,76 | 0,09 | 0,17 | 0,197 |
+| Random Forest | 0,056 | 0,050 | 0,76 | 0,09 | 0,17 | 0,193 |
+| Regra: horas acumuladas (melhor baseline) | 0,033 | 0,020 | 0,64 | 0,04 | 0,06 | — |
+| Regra: temperatura de 7 dias | 0,013 | 0,016 | 0,59 | 0,02 | 0,03 | — |
+| Aleatório estratificado | 0,011 | 0,011 | 0,50 | 0,02 | 0,02 | 0,023 |
 
-Como ler: a taxa de positivos no teste é 1,02%, então PR-AUC 0,071 é cerca de 7 vezes o acaso. Das 10
-luminárias de maior risco em cada dia, pouco mais de 1 falha nos 14 dias seguintes, e elas cobrem 23%
-das falhas daquele dia. Limiar de F1 = 0,079 (F1 de 0,15 no teste). A calibração isotônica deixa as
-probabilidades confiáveis (o Brier cai de 0,20 para 0,010), mas cria empates e baixa um pouco a PR-AUC
-(de 0,080 para 0,071). Atributos mais importantes: carga relativa de 7 dias (sobe com o dano do driver),
-ripple de 7 dias, ripple máximo e ciclos acumulados.
+Como ler: a taxa de positivos no teste é 1,1%, então PR-AUC 0,045–0,050 é cerca de 4 vezes o acaso e 2,5
+vezes a melhor regra simples. Das 10 luminárias de maior risco em cada dia, cerca de 1 falha nos 14 dias
+seguintes. A calibração isotônica deixa as probabilidades confiáveis: o Brier cai de 0,20 para 0,011, e o
+Brier skill score, que o Felipe acrescentou, fica em +0,017, melhor que prever sempre a taxa média. Em
+troca, ela cria empates e baixa um pouco a PR-AUC (de 0,050 para 0,045). O limiar de F1 é 0,062 (F1 de
+0,12 no teste). Atributos mais importantes: ripple de 7 dias, ripple do dia, ripple máximo, carga
+relativa de 7 dias e dias cintilando em 7, todos sinais de que a luminária está degradando.
 
-**Variação entre treinos:** em 26/11 o modelo foi treinado três vezes, com o banco crescendo, e a PR-AUC
-de teste deu 0,098, 0,067 e 0,071. Em todas venceu os baselines, mas a nota varia bastante de um período
-para outro (são só ~700 positivos no teste). O relatório deve mostrar validação e teste, e citar essa
-variação.
+**Variação entre treinos:** o modelo já foi treinado 5 vezes, com o banco crescendo e o teste andando no
+tempo. A PR-AUC de teste deu 0,098, 0,067 e 0,071 em 26/11, com ~700 positivos no teste e 24 atributos,
+e 0,045 a 0,050 em 07/12, com ~1.700 positivos, 26 atributos e o teste em 2029. Em todas venceu os
+baselines, mas a nota varia de um período para outro. O relatório deve mostrar validação e teste e citar
+essa variação.
 
-**Robustez** (premissas alteradas): a PR-AUC cai para 0,042 (noites 3 °C mais quentes), 0,058 (surtos em
-dobro) e 0,034 (lote mais irregular). O modelo depende das premissas do simulador, o que deve ir para o
+**Robustez** (premissas alteradas): a PR-AUC fica em 0,039 (noites 3 °C mais quentes), 0,057 (surtos em
+dobro) e 0,032 (lote mais irregular). O modelo depende das premissas do simulador, o que deve ir para o
 relatório como limitação. Notebook com EDA, curvas e análise crítica:
 `applications/ml/notebooks/03_falha_14d.ipynb`. Tudo no MLflow, experimento `falha_14d`.
 
@@ -445,9 +462,10 @@ mesmo reparo depois de cada queima:
 
 A aleatória tem o mesmo esforço da preditiva; a diferença entre as duas é o efeito do modelo. Foram
 5 parques que o modelo nunca viu (sementes 101 a 105), com k = 5, 10 e 20. Com k = 10, as noites de
-luminária apagada no ano caem de 846 (reativa) para **419 (−50,1% ± 6,1)**; na aleatória ficam em 710
+luminária apagada no ano caem de 846 (reativa) para **420 (−50,1% ± 4,7)**; na aleatória ficam em 710
 (−15,5%). Cada troca guiada pelo modelo evita 1,58 noite de rua escura, contra 0,50 de uma troca ao
-acaso. As queimas caem 51,5%. Com k = 5, a redução é de 34%; com k = 20, de 64%.
+acaso. As queimas caem 51%. Com k = 5, a redução é de 35%; com k = 20, de 63%. Números refeitos em
+07/12 com o modelo retreinado (26 atributos), praticamente iguais aos de 28/11.
 
 Limitações: a troca preventiva é tratada como perfeita (a luminária volta nova); a preditiva faz mais
 intervenções no total (336 por ano contra 138 da reativa, com k = 10); os dados são simulados. Onde
