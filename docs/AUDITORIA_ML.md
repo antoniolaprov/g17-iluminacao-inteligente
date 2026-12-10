@@ -37,9 +37,13 @@
 >
 > **28/11:** entraram duas peças que fortalecem os entregáveis 4 (análise crítica) e 8 (apresentação):
 > - a **prova de impacto** (`ml/src/avaliar_manutencao.py`): a manutenção guiada pelo modelo reduz 50% das
->   noites de rua escura, contra 16% com o mesmo esforço ao acaso;
+>   noites de rua escura, contra 18% com o mesmo esforço ao acaso (41% contra 14% se 3 em cada 10 trocas
+>   não resolverem);
 > - a **explicação de cada previsão** (`ml/src/explicar_falha.py`): as contribuições SHAP do XGBoost,
->   mostradas no painel.
+>   mostradas no painel;
+> - o **teto do problema** (`ml/src/avaliar_generalizacao.py`, 09/12): em 5 parques novos, o modelo tem
+>   PR-AUC 0,052 contra 0,077 de um oráculo que conhece o risco verdadeiro, ou seja, 62% do ganho possível
+>   sobre o acaso, e mantém 62% a 67% nos cenários de robustez.
 >
 > Os testes passaram de 32 para 89 e rodam no GitHub Actions.
 

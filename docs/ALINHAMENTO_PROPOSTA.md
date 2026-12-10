@@ -37,7 +37,7 @@ que tinha virado um modelo de risco por bairro com os chamados da Emlurb. Esse m
 
 | Verificação | Resultado |
 |---|---|
-| Testes automáticos (`applications/tests/`) | 91 passando (07/12), incluindo o teste de segurança da dimerização; também no GitHub Actions a cada push |
+| Testes automáticos (`applications/tests/`) | 95 passando (09/12), incluindo o teste de segurança da dimerização; também no GitHub Actions a cada push |
 | Fluxo ao vivo no Docker | parque → MQTT → ingestor → PostgreSQL → pipeline → API → painel do gestor, rodando |
 | DAGs no Airflow | `g17_falha_14d` (validar → prever → priorizar → dimerizar), `g17_falha_14d_treino` (garantir histórico → treinar → rodar pipeline) e `g17_risco_bairro` (com a nova tarefa `treinar_anomalia`): runs verdes |
 | Modelo de falha (teste) | Modelo retreinado em 09/12 com 28 atributos (2 físicos), ~1 milhão de leituras e 3 parques extras no treino: XGBoost com PR-AUC de 0,073 (calibrado: 0,060), contra 0,020 da melhor regra e 0,011 do aleatório; ROC-AUC de 0,77; Brier de 0,011. Em 6 treinos, a PR-AUC de teste variou de 0,045 a 0,098, sempre acima dos baselines |
@@ -46,7 +46,7 @@ que tinha virado um modelo de risco por bairro com os chamados da Emlurb. Esse m
 | Score CPTED | CR = 0,008; ranking estável com ±20% nos pesos (Spearman ≥ 0,98, top-20 ≥ 80%) |
 | Dimerização | 6.000 comandos, 0 violações; economia de 27% por noite |
 | Coerência do simulador com a Emlurb | taxa de 2,46% ao mês (real: 2,39%); sazonalidade com correlação de 0,74 |
-| **Hipótese de sucesso da funcionalidade 2** ("reduzir o período em que vias permanecem sem iluminação") | **Confirmada na simulação (28/11):** com 10 trocas preventivas por quinzena guiadas pelo modelo, −50% de noites de luminária apagada em relação à manutenção reativa; a mesma quantidade de trocas ao acaso dá −16%. Em 5 parques que o modelo nunca viu (`avaliar_manutencao.py`) |
+| **Hipótese de sucesso da funcionalidade 2** ("reduzir o período em que vias permanecem sem iluminação") | **Confirmada na simulação (28/11, refeita em 09/12):** com 10 trocas preventivas por quinzena guiadas pelo modelo, −51% de noites de luminária apagada em relação à manutenção reativa; a mesma quantidade de trocas ao acaso dá −18%. Com troca imperfeita (eficácia de 70% e 50%), −41% e −34% (ao acaso: −14% e −10%). Em 5 parques que o modelo nunca viu (`avaliar_manutencao.py`) |
 | Explicabilidade das previsões | Cada previsão mostra os fatores que mais pesam (contribuições SHAP do XGBoost), no painel e na API (`explicar_falha.py`) |
 
 Números completos na seção 10.0 do [contexto](CONTEXTO_PARA_IA.md) e no notebook

@@ -39,6 +39,7 @@ passo a passo de cada serviço estão em [`applications/README.md`](applications
 | [`docs/CONTEXTO_PARA_IA.md`](docs/CONTEXTO_PARA_IA.md) | Documento técnico completo (também serve de contexto para assistentes de IA) |
 | [`docs/O_QUE_FALTA.md`](docs/O_QUE_FALTA.md) | O que ainda falta fazer, com critério de pronto |
 | [`docs/AUDITORIA_ML.md`](docs/AUDITORIA_ML.md) | Entregáveis de ML da disciplina e guia para a banca |
+| [`docs/ROTEIRO_APRESENTACAO_TECNICA.md`](docs/ROTEIRO_APRESENTACAO_TECNICA.md) | Roteiro simples para mostrar a parte técnica ao professor (o que abrir, o que falar, perguntas prováveis) |
 | [`docs/testes_wokwi.md`](docs/testes_wokwi.md) | Registro dos testes no simulador Wokwi |
 | [`schematics/`](schematics/) | Ligações da maquete e circuito do Wokwi |
 | [`applications/ml/notebooks/`](applications/ml/notebooks/) | EDA e modelos (o 03 é o modelo de falha em 14 dias) |

@@ -23,7 +23,8 @@ Tudo o que roda no PC, do lado da "central da prefeitura". O formato das mensage
 | [`dashboard_gestor/app.py`](dashboard_gestor/app.py) | Painel do gestor em Streamlit, com mapa (Folium), lista de manutenção, alertas, modelo, CPTED e dimerização | Pronto, testado |
 | [`ml/src/explicar_falha.py`](ml/src/explicar_falha.py) | Por que cada luminária está em risco: contribuições SHAP do XGBoost em linguagem simples (API e aba Luminária) | Pronto, testado |
 | [`ml/src/avaliar_manutencao.py`](ml/src/avaliar_manutencao.py) | Simulação de um ano: manutenção reativa × aleatória × preditiva (resultado na aba Impacto e em `ml/models/avaliacao_manutencao.json`) | Pronto, testado |
-| [`tests/`](tests/) | Testes automáticos (pytest, 91 testes; também no GitHub Actions) | Pronto |
+| [`ml/src/avaliar_generalizacao.py`](ml/src/avaliar_generalizacao.py) | Modelo em 5 parques novos contra o teto (oráculo com o risco verdadeiro do simulador) e nos cenários de robustez (aba Modelo e `GET /falha/generalizacao`) | Pronto, testado |
+| [`tests/`](tests/) | Testes automáticos (pytest, 95 testes; também no GitHub Actions) | Pronto |
 
 ---
 

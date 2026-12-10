@@ -344,7 +344,9 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
 - **Troca imperfeita:** com k = 10, a preditiva reduz **51%** das noites escuras (troca perfeita), **41%**
   (eficácia de 70%) e **34%** (eficácia de 50%); a aleatória, 18%, 14% e 10%.
 - **Onde ver:** aba **Modelo** ("Quão bom o modelo é de verdade?") e aba **Impacto** ("E se a troca nem
-  sempre resolver?"), `GET /falha/generalizacao`, MLflow (`avaliacao_generalizacao_teto`).
+  sempre resolver?"), `GET /falha/generalizacao`, MLflow (`avaliacao_generalizacao_teto`) e o notebook 03,
+  reexecutado com o modelo novo (seções 8 e 10).
+- **Roteiro para apresentar:** [`ROTEIRO_APRESENTACAO_TECNICA.md`](ROTEIRO_APRESENTACAO_TECNICA.md).
 - **Custo:** o treino completo passou de ~25 min para ~1 hora (10 tentativas do Optuna por modelo).
 - **Para o relatório:** continua valendo que os resultados são sobre dados simulados; o teto e os
   parques novos são o argumento de que o modelo é bom *dentro* do que é possível prever.

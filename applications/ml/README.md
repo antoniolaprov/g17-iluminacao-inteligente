@@ -9,7 +9,7 @@
 > calibração do simulador (taxa de falha e sazonalidade).
 >
 > Outros arquivos de `src/` desta pasta: `explicar_falha.py` (por que cada luminária está em risco),
-> `avaliar_manutencao.py` (prova de impacto: preditiva × aleatória × reativa), `cpted.py` (score CPTED, AHP), `dimerizacao.py` (dimerização com
+> `avaliar_manutencao.py` (prova de impacto: preditiva × aleatória × reativa, com sensibilidade a troca imperfeita), `avaliar_generalizacao.py` (5 parques novos contra o teto do problema), `cpted.py` (score CPTED, AHP), `dimerizacao.py` (dimerização com
 > piso de segurança), `pipeline_parque.py` (o pipeline do parque), `anomalia_telemetria.py` (detector de
 > anomalias nos postes) e `prever_rota.py` (cascata em Y).
 
