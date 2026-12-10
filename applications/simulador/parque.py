@@ -227,6 +227,10 @@ class Parque:
         p_driver = 1 - np.exp(-risco)
         p_externa = p["falha_externa_fracao"] * p["calibracao"]["taxa_falha_mensal_alvo"] / 30 * sazonal
         fim_de_vida = fluxo < 0.7
+        # Risco verdadeiro do dia, que o modelo NÃO vê (qualidade do lote, dano, DPS...). Só é guardado
+        # para a avaliação calcular o "teto" (um oráculo que conhece o estado oculto); não sorteia nada,
+        # então a telemetria gerada continua exatamente a mesma.
+        self.risco_oculto = np.where(opera, np.where(fim_de_vida, 1.0, 1 - (1 - p_driver) * (1 - p_externa)), np.nan)
         falha = opera & ((rng.uniform(size=n) < p_driver) | (rng.uniform(size=n) < p_externa) | fim_de_vida)
         reparo = rng.integers(p["reparo_dias"][0], p["reparo_dias"][1] + 1, n)
         self.apagada_ate = np.where(falha, hoje + reparo, self.apagada_ate)

@@ -60,11 +60,22 @@ SEMENTE = 17
 CAPACIDADE_K = int(os.getenv("FALHA_CAPACIDADE_K", "10"))   # inspeções por quinzena (2% de 500)
 FRACAO_NEGATIVOS = 0.25    # no treino, 1 em cada 4 negativos (todos os positivos): mais rápido;
                            # a calibração na validação (com todas as linhas) corrige as probabilidades
+FRACAO_NEGATIVOS_TUNING = 0.10   # nas tentativas do Optuna, 1 em cada 10: o banco passou de 1 milhão de
+                                 # linhas e, com os parques extras, cada tentativa ficava lenta demais
 CENARIOS_ROBUSTEZ = {
     "noites_mais_quentes_+3C": {"temperatura.ambiente_noite_c": 28.5},
     "surtos_em_dobro": {"surtos.taxa_dia": 0.02},
     "lote_mais_irregular": {"driver.sigma_latente": 0.9},
 }
+
+# Randomização de domínio (09/12): além do parque do banco, o TREINO recebe parques simulados com
+# premissas variadas (calor, surtos, qualidade do lote). Assim o modelo não decora um único "mundo"
+# e aguenta melhor premissas diferentes. Validação e teste continuam só com o parque do banco.
+PARQUES_EXTRAS = int(os.getenv("FALHA_PARQUES_EXTRAS", "3"))
+DIAS_EXTRAS = 730
+SEMENTE_EXTRAS = 311
+FAIXAS_VARIACAO = {"temperatura.ambiente_noite_c": (24.0, 29.0), "surtos.taxa_dia": (0.006, 0.022),
+                   "driver.sigma_latente": (0.45, 0.95)}
 
 
 def salvar_atomico(caminho: Path, escrever) -> None:
@@ -94,6 +105,29 @@ def preparar(catalogo: pd.DataFrame, telemetria: pd.DataFrame) -> tuple[pd.DataF
     return df, relatorio
 
 
+def parques_extras(n: int = PARQUES_EXTRAS) -> tuple[pd.DataFrame, list[dict]]:
+    """Parques simulados com premissas sorteadas nas FAIXAS_VARIACAO, prontos para o treino."""
+    if n <= 0:
+        return pd.DataFrame(), []
+    from parque import ARQ_CALIBRACAO, Parque, carregar_premissas
+    escala = json.loads(ARQ_CALIBRACAO.read_text(encoding="utf-8"))["escala_risco_driver_por_mes"]
+    rng = np.random.default_rng(SEMENTE)
+    partes, info = [], []
+    for i in range(n):
+        semente = SEMENTE_EXTRAS + i
+        alteracoes = {k: round(float(rng.uniform(*faixa)), 4) for k, faixa in FAIXAS_VARIACAO.items()}
+        parque = Parque(carregar_premissas({"semente": semente, **alteracoes}), escala)
+        telemetria = parque.simular(DIAS_EXTRAS)
+        catalogo = parque.catalogo.copy()
+        prefixo = f"S{semente}-"                         # ids únicos entre parques (L001 existe em todos)
+        catalogo["id_luminaria"] = prefixo + catalogo["id_luminaria"]
+        telemetria["id_luminaria"] = prefixo + telemetria["id_luminaria"]
+        df, _ = preparar(catalogo, telemetria)
+        partes.append(df.assign(origem_parque=f"extra_{semente}"))
+        info.append({"semente": semente, "alteracoes": alteracoes, "linhas": int(len(df))})
+    return pd.concat(partes, ignore_index=True), info
+
+
 def dividir(df: pd.DataFrame) -> dict:
     """Treino / validação / teste por data, com intervalo de 14 dias entre eles."""
     inicio = df["data"].min() + pd.Timedelta(days=30)       # 1º mês: janelas de 30 dias incompletas
@@ -111,9 +145,9 @@ def dividir(df: pd.DataFrame) -> dict:
     return partes
 
 
-def amostrar(df: pd.DataFrame, semente: int = SEMENTE) -> pd.DataFrame:
+def amostrar(df: pd.DataFrame, semente: int = SEMENTE, fracao: float = FRACAO_NEGATIVOS) -> pd.DataFrame:
     rng = np.random.default_rng(semente)
-    manter = (df["y"] == 1) | (rng.uniform(size=len(df)) < FRACAO_NEGATIVOS)
+    manter = (df["y"] == 1) | (rng.uniform(size=len(df)) < fracao)
     return df[manter]
 
 
@@ -200,7 +234,7 @@ def espaco(nome: str, trial: optuna.Trial) -> dict:
 
 
 def otimizar(nome: str, treino: pd.DataFrame, n_trials: int, usar_mlflow: bool) -> dict:
-    folds = [(amostrar(a), b) for a, b in folds_walk_forward(treino)]
+    folds = [(amostrar(a, fracao=FRACAO_NEGATIVOS_TUNING), b) for a, b in folds_walk_forward(treino)]
 
     def objetivo(trial: optuna.Trial) -> float:
         params = espaco(nome, trial)
@@ -320,6 +354,12 @@ def treinar(n_trials: int = 20, usar_mlflow: bool = True, com_robustez: bool = T
     catalogo, telemetria, origem = carregar_dados()
     df, limpeza = preparar(catalogo, telemetria)
     partes = dividir(df)
+    extras, info_extras = parques_extras()
+    if not extras.empty:                                 # só entram no período de treino
+        ini, fim = partes["treino"]["data"].min(), partes["treino"]["data"].max()
+        extras = extras[(extras["data"] >= ini) & (extras["data"] <= fim) & extras["rotulo_completo"]]
+        partes["treino"] = pd.concat([partes["treino"].assign(origem_parque="principal"), extras], ignore_index=True)
+        print(f"+ {len(extras)} linhas de {len(info_extras)} parques extras com premissas variadas (só no treino)")
     treino, validacao, teste = partes["treino"], partes["validacao"], partes["teste"]
     for nome, parte in partes.items():
         print(f"{nome:10s} {parte['data'].min().date()} a {parte['data'].max().date()}: {len(parte):6d} linhas, "
@@ -385,7 +425,7 @@ def treinar(n_trials: int = 20, usar_mlflow: bool = True, com_robustez: bool = T
         "periodos": {n: [str(p["data"].min().date()), str(p["data"].max().date()), int(len(p)), int(p["y"].sum())]
                      for n, p in partes.items()},
         "limpeza": limpeza, "metricas": {n: {k: round(v, 4) for k, v in m.items()} for n, m in resultados.items()},
-        "brier_metodos_calibracao": brier_metodos, "robustez": rob,
+        "brier_metodos_calibracao": brier_metodos, "robustez": rob, "parques_extras_treino": info_extras,
         "importancia_features": {k: round(v, 4) for k, v in importancias.items()},
     }
     MODELO.parent.mkdir(exist_ok=True)
@@ -426,7 +466,7 @@ def main() -> None:
     parser.add_argument("--rapido", action="store_true", help="poucas tentativas do Optuna, sem robustez")
     parser.add_argument("--sem-mlflow", action="store_true")
     args = parser.parse_args()
-    trials = 4 if args.rapido else int(os.getenv("FALHA_TRIALS", "20"))
+    trials = 4 if args.rapido else int(os.getenv("FALHA_TRIALS", "10"))
     treinar(n_trials=trials, usar_mlflow=not args.sem_mlflow, com_robustez=not args.rapido)
 
 

@@ -108,3 +108,12 @@ def test_api_explicacoes_e_avaliacao(pipeline_rodado, cliente):
     av = cliente.get("/manutencao/avaliacao").json()
     assert "execucoes" not in av and {"destaque", "resumo"} <= set(av)
     assert av["destaque"]["reducao_noites_apagadas_preditiva_pct"] > av["destaque"]["reducao_noites_apagadas_aleatoria_pct"]
+
+
+def test_api_generalizacao(cliente):
+    r = cliente.get("/falha/generalizacao")
+    if r.status_code == 503:            # avaliação ainda não rodada neste repositório
+        return
+    g = r.json()
+    assert g["resumo"]["oraculo_pr_auc"]["media"] >= g["resumo"]["modelo_pr_auc"]["media"] > g["resumo"]["taxa_positivos"]["media"]
+    assert all("parques" not in c for c in g["cenarios"].values())

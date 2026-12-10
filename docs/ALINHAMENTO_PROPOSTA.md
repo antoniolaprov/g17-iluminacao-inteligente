@@ -40,8 +40,9 @@ que tinha virado um modelo de risco por bairro com os chamados da Emlurb. Esse m
 | Testes automáticos (`applications/tests/`) | 91 passando (07/12), incluindo o teste de segurança da dimerização; também no GitHub Actions a cada push |
 | Fluxo ao vivo no Docker | parque → MQTT → ingestor → PostgreSQL → pipeline → API → painel do gestor, rodando |
 | DAGs no Airflow | `g17_falha_14d` (validar → prever → priorizar → dimerizar), `g17_falha_14d_treino` (garantir histórico → treinar → rodar pipeline) e `g17_risco_bairro` (com a nova tarefa `treinar_anomalia`): runs verdes |
-| Modelo de falha (teste) | Modelo retreinado em 07/12 com 26 atributos e ~1 milhão de leituras: XGBoost com PR-AUC de 0,050 (calibrado: 0,045), contra 0,020 da melhor regra e 0,011 do aleatório; ROC-AUC de 0,75; Brier de 0,011. Em 5 treinos, a PR-AUC de teste variou de 0,045 a 0,098, sempre acima dos baselines |
-| Robustez (premissas alteradas) | PR-AUC de 0,032 a 0,057: o modelo perde desempenho fora das premissas exatas (limitação) |
+| Modelo de falha (teste) | Modelo retreinado em 09/12 com 28 atributos (2 físicos), ~1 milhão de leituras e 3 parques extras no treino: XGBoost com PR-AUC de 0,073 (calibrado: 0,060), contra 0,020 da melhor regra e 0,011 do aleatório; ROC-AUC de 0,77; Brier de 0,011. Em 6 treinos, a PR-AUC de teste variou de 0,045 a 0,098, sempre acima dos baselines |
+| Robustez (premissas alteradas) | PR-AUC de 0,036 a 0,071; medida contra o teto (oráculo), o modelo mantém 62% a 67% do ganho possível nos 3 cenários: a queda vem do mundo ficar mais difícil de prever (T24) |
+| Generalização (5 parques novos) | PR-AUC 0,052 ± 0,011 contra 0,077 do oráculo e 0,011 do acaso: 62% ± 16% do teto (`avaliar_generalizacao.py`) |
 | Score CPTED | CR = 0,008; ranking estável com ±20% nos pesos (Spearman ≥ 0,98, top-20 ≥ 80%) |
 | Dimerização | 6.000 comandos, 0 violações; economia de 27% por noite |
 | Coerência do simulador com a Emlurb | taxa de 2,46% ao mês (real: 2,39%); sazonalidade com correlação de 0,74 |

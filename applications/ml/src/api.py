@@ -24,6 +24,7 @@ Parque de luminárias (proposta: manutenção preditiva, CPTED e dimerização; 
     GET  /luminarias/{id}/explicacao  por que a luminária está em risco (fatores que mais aumentam e reduzem)
     GET  /explicacoes           explicação das luminárias do topo da lista de manutenção
     GET  /manutencao/avaliacao  simulação: manutenção reativa x aleatória x preditiva (noites de rua escura)
+    GET  /falha/generalizacao   o modelo em 5 parques novos, comparado ao teto (oráculo) e nos cenários alterados
 
 Lê o que o treinar.py gera em applications/ml/models/ (risco_por_bairro.csv, metadados.json,
 modelo_risco.joblib) e recarrega sozinha quando esses arquivos mudam (novo treino).
@@ -503,4 +504,20 @@ def manutencao_avaliacao():
         raise HTTPException(503, "Avaliação ainda não rodada: python ml/src/avaliar_manutencao.py")
     resultado = json.loads(ARQ_AVALIACAO.read_text(encoding="utf-8"))
     resultado.pop("execucoes", None)
+    return resultado
+
+
+
+ARQ_GENERALIZACAO = MODELOS / "avaliacao_generalizacao.json"
+
+
+@app.get("/falha/generalizacao")
+def falha_generalizacao():
+    """Quão bom o modelo é de verdade: PR-AUC em 5 parques novos, o teto possível (oráculo que conhece
+    o risco oculto) e a fração do teto alcançada, também nos cenários com premissas alteradas."""
+    if not ARQ_GENERALIZACAO.exists():
+        raise HTTPException(503, "Avaliação ainda não rodada: python ml/src/avaliar_generalizacao.py")
+    resultado = json.loads(ARQ_GENERALIZACAO.read_text(encoding="utf-8"))
+    for c in resultado.get("cenarios", {}).values():
+        c.pop("parques", None)
     return resultado

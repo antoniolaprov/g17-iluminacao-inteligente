@@ -1,7 +1,7 @@
 # O que falta para terminar o projeto (Grupo 17)
 
 > **Lista única e atual** do que ainda precisa ser feito, com critério de pronto. Atualizada em
-> **28/11/2026**. Prazos: **03/12, 23h59** (relatório CSBC em PDF + link do GitHub no Classroom) e
+> **09/12/2026**. Prazos: **03/12, 23h59** (relatório CSBC em PDF + link do GitHub no Classroom) e
 > **12/12** (apresentação ao vivo na Mostra TechDesign).
 >
 > O resto do projeto (firmware, maquete, central, modelos, pipeline, painéis, Docker, testes) **está
@@ -40,14 +40,15 @@
   - [`PREMISSAS_SIMULADOR.md`](PREMISSAS_SIMULADOR.md);
   - o notebook `applications/ml/notebooks/03_falha_14d.ipynb`.
 - **Material novo para os resultados (28/11):** a aba **Impacto** do painel e a T21 mostram que a
-  manutenção guiada pelo modelo reduz **50% das noites de rua escura**, contra 16% com o mesmo esforço
-  ao acaso. É a resposta direta à hipótese de sucesso da proposta. A T22 explica o motivo de cada
+  manutenção guiada pelo modelo reduz **50% das noites de rua escura**, contra 18% com o mesmo esforço
+  ao acaso (41% contra 14% se 3 em cada 10 trocas não resolverem). É a resposta direta à hipótese de sucesso da proposta. A T22 explica o motivo de cada
   previsão. As figuras estão em `docs/figuras/manutencao/`.
 - **Cuidados:**
   - Os resultados do modelo de falha são sobre **dados simulados** (proposta, g.5).
-  - Mostre a PR-AUC de **validação e de teste**. Em 5 treinos ela variou de 0,045 a 0,098 (o teste anda no
-    tempo conforme o banco cresce); o modelo atual, de 07/12, tem 0,050 no teste.
-  - Cite a queda da PR-AUC no teste de robustez como limitação.
+  - Mostre a PR-AUC de **validação e de teste**. Em 6 treinos ela variou de 0,045 a 0,098 (o teste anda no
+    tempo conforme o banco cresce); o modelo atual, de 09/12, tem 0,060 no teste (0,073 sem calibrar).
+  - Mostre o **teto** (T24): nem um oráculo passa de 0,077; o modelo alcança 62% do ganho possível em 5
+    parques novos e mantém 62% a 67% nos cenários de robustez.
 - **Pronto quando:** `docs/Projeto_Embarcados_Grupo17.pdf` estiver commitado e enviado no Classroom com
   o link do GitHub.
 
@@ -278,7 +279,7 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
 
 ---
 
-## Melhorias de ML feitas em 28/11
+## Melhorias de ML feitas em 28/11, 07/12 e 09/12
 
 ### ✅ T21 · Provar que a manutenção preditiva funciona 🤖
 > **28/11 (Antônio + Claude):** concluída.
@@ -297,15 +298,16 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
   | Política | Noites de luminária apagada no ano | Redução |
   |---|---|---|
   | Reativa | 846 | — |
-  | Aleatória | 710 | −15,5% |
-  | **Preditiva** | **420** | **−50,1% (±4,7)** |
+  | Aleatória | 695 | −17,5% |
+  | **Preditiva** | **415** | **−50,6% (±5,1)** |
 
-  Cada troca guiada pelo modelo evita **1,58 noite** de rua escura, contra **0,50** de uma troca ao
-  acaso. As queimas caem 51%. Refeito em 07/12 com o modelo retreinado: resultado igual.
+  Cada troca guiada pelo modelo evita **1,60 noite** de rua escura, contra **0,56** de uma troca ao
+  acaso. As queimas caem 51%. Refeito em 07/12 e em 09/12 com o modelo retreinado: resultado igual.
 - **Onde ver:** a aba **Impacto** do painel do gestor, `GET /manutencao/avaliacao`, o MLflow
   (`falha_14d`, run `avaliacao_politicas_manutencao`) e `ml/models/avaliacao_manutencao.json`.
 - **Limitações:**
-  - a troca preventiva é tratada como perfeita (a luminária volta nova);
+  - a troca preventiva é tratada como perfeita (a luminária volta nova); em 09/12 entrou a
+    sensibilidade com troca imperfeita (T24);
   - a preditiva faz mais intervenções no total do que a reativa (336 contra 138 por ano com k = 10);
   - os dados são simulados.
 
@@ -322,6 +324,30 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
   - entraram 2 testes: um prova que a previsão aguenta o descompasso, e o outro avisa quando alguém muda
     `FEATURES` sem retreinar.
 - **Resultado:** 91 testes passando.
+
+### ✅ T24 · Fortalecer o modelo de falha: teto, parques novos, física e troca imperfeita 🤖
+> **09/12 (Antônio + Claude):** concluída. Ataca os pontos fracos do ML: PR-AUC baixa em número absoluto,
+> nota que varia entre treinos, queda fora das premissas e o −50% otimista.
+- **Teto do problema (oráculo):** o simulador guarda o risco verdadeiro de cada luminária
+  (`Parque.risco_oculto`, sem mudar a telemetria). `ml/src/avaliar_generalizacao.py` mede o modelo em
+  5 parques novos contra esse oráculo:
+  - modelo **0,052 ± 0,011**, oráculo 0,077, regra 0,022, acaso 0,011;
+  - o modelo alcança **62% ± 16% do teto**;
+  - nos 3 cenários com premissas alteradas, **62% a 67%** do teto: não é frágil; o que cai é a
+    previsibilidade do próprio mundo.
+- **Atributos físicos:** `fator_arrhenius_30d` e `horas_efetivas_est` (Arrhenius, Ea 0,7 eV). Já são o
+  4º e o 5º mais importantes.
+- **Treino com parques variados (randomização de domínio):** 3 parques extras com calor, surtos e lote
+  sorteados, só no período de treino (`FALHA_PARQUES_EXTRAS`).
+- **Resultado no teste:** PR-AUC 0,045 → **0,060** (calibrado) e 0,050 → **0,073** (sem calibrar);
+  fração do teto 52% → 62%.
+- **Troca imperfeita:** com k = 10, a preditiva reduz **51%** das noites escuras (troca perfeita), **41%**
+  (eficácia de 70%) e **34%** (eficácia de 50%); a aleatória, 18%, 14% e 10%.
+- **Onde ver:** aba **Modelo** ("Quão bom o modelo é de verdade?") e aba **Impacto** ("E se a troca nem
+  sempre resolver?"), `GET /falha/generalizacao`, MLflow (`avaliacao_generalizacao_teto`).
+- **Custo:** o treino completo passou de ~25 min para ~1 hora (10 tentativas do Optuna por modelo).
+- **Para o relatório:** continua valendo que os resultados são sobre dados simulados; o teto e os
+  parques novos são o argumento de que o modelo é bom *dentro* do que é possível prever.
 
 ### ✅ T22 · Mostrar por que cada luminária está em risco 🤖
 > **28/11 (Antônio + Claude):** concluída.
@@ -353,8 +379,9 @@ O Claude explica as opções, **o grupo decide** e depois o Claude ajusta o cód
 | Demo em dois cliques | `INICIAR_DEMO.bat`, `PARAR_DEMO.bat` |
 | Prova de impacto: preditiva × aleatória × reativa (−50% de noites de rua escura) | `applications/ml/src/avaliar_manutencao.py`, aba Impacto |
 | Explicação de cada previsão ("por que este risco") | `applications/ml/src/explicar_falha.py`, aba Luminária |
+| Teto do problema, 5 parques novos e troca imperfeita | `applications/ml/src/avaliar_generalizacao.py`, abas Modelo e Impacto (T24) |
 | K-Means de zonas, referência cadastral do P01, revisão de UX, CI no GitHub | T19, T20, T8, T18 |
-| Testes automáticos (91, rodando também no GitHub Actions) | `applications/tests/`, `.github/workflows/testes.yml` |
+| Testes automáticos (95, rodando também no GitHub Actions) | `applications/tests/`, `.github/workflows/testes.yml` |
 
 ## Como conferir que está tudo funcionando
 

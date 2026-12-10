@@ -101,7 +101,9 @@ def escolher(politica: str, parque: Parque, historico: list[pd.DataFrame], k: in
     return np.array(ordem[:k], dtype=int)
 
 
-def simular(politica: str, semente: int, k: int, dias: int, modelo, escala) -> dict:
+def simular(politica: str, semente: int, k: int, dias: int, modelo, escala, eficacia: float = 1.0) -> dict:
+    """eficacia: chance de a troca preventiva resolver de verdade. Com 0,7, 3 em cada 10 visitas da
+    equipe não resolvem nada (peça errada, defeito em outro lugar), mas contam como esforço gasto."""
     premissas = carregar_premissas({"semente": semente})
     parque = Parque(premissas, escala)
     alta = (nivel(score_cpted(parque.catalogo)) == "alta").to_numpy()
@@ -117,7 +119,8 @@ def simular(politica: str, semente: int, k: int, dias: int, modelo, escala) -> d
             trocas += len(alvos)
             trocas_cintilando += int(parque.cintilando[alvos].sum())
             dano_trocadas.extend(parque.dano[alvos].tolist())
-            trocar(parque, alvos, rng)
+            resolveu = rng.uniform(size=len(alvos)) < eficacia
+            trocar(parque, alvos[resolveu], rng)
         apagada_antes = parque.apagada_ate > parque.dia.toordinal()
         df = parque.passo()
         queimou = np.zeros(len(parque.catalogo), bool)
@@ -130,6 +133,7 @@ def simular(politica: str, semente: int, k: int, dias: int, modelo, escala) -> d
             historico.append(df)
             historico = historico[-HISTORICO:]
     return {"politica": politica, "semente": semente, "k": 0 if politica == "reativa" else k, "dias": dias,
+            "eficacia": eficacia,
             "noites_apagadas": noites_apagadas, "noites_apagadas_cpted_alta": noites_apagadas_alta,
             "queimas": queimas, "trocas_preventivas": trocas, "trocas_em_cintilantes": trocas_cintilando,
             "dano_medio_trocadas": round(float(np.mean(dano_trocadas)), 4) if dano_trocadas else None}
@@ -164,7 +168,8 @@ def resumir(linhas: list[dict]) -> list[dict]:
 
 
 def avaliar(sementes: int = 3, capacidades: tuple[int, ...] = (5, 10, 20), dias: int = 365,
-            modelo=None, usar_mlflow: bool = True, salvar: bool = True) -> dict:
+            modelo=None, usar_mlflow: bool = True, salvar: bool = True,
+            eficacias: tuple[float, ...] = (0.7, 0.5)) -> dict:
     inicio = time.time()
     modelo = modelo if modelo is not None else joblib.load(MODELO)
     escala = escala_calibrada()
@@ -181,6 +186,19 @@ def avaliar(sementes: int = 3, capacidades: tuple[int, ...] = (5, 10, 20), dias:
                 print(f"semente {s} · {politica:9s} k={k:2d}: {r['noites_apagadas']} noites apagadas, "
                       f"{r['queimas']} queimas", flush=True)
     resumo = resumir(linhas)
+    # Sensibilidade: e se a troca preventiva nem sempre resolver? (k = 10, as mesmas sementes)
+    sensibilidade = []
+    reativas = [l for l in linhas if l["politica"] == "reativa"]
+    for e in eficacias:
+        extras = []
+        for s in range(SEMENTES_BASE, SEMENTES_BASE + sementes):
+            for politica in ("aleatoria", "preditiva"):
+                extras.append(simular(politica, s, 10, dias, modelo, escala, eficacia=e))
+        for r in resumir(reativas + extras):
+            if r["politica"] != "reativa":
+                sensibilidade.append({"eficacia": e, **r})
+                print(f"eficácia {e:.0%} · {r['politica']:9s}: redução de {r['reducao_noites_apagadas_pct']}% "
+                      f"(± {r['reducao_noites_apagadas_desvio']}) nas noites apagadas", flush=True)
     principal = next((r for r in resumo if r["politica"] == "preditiva" and r["k"] == 10), resumo[-1])
     controle = next((r for r in resumo if r["politica"] == "aleatoria" and r["k"] == principal["k"]), None)
     resultado = {
@@ -195,7 +213,7 @@ def avaliar(sementes: int = 3, capacidades: tuple[int, ...] = (5, 10, 20), dias:
             "noites_evitadas_por_troca_preditiva": principal["noites_evitadas_por_troca"],
             "noites_evitadas_por_troca_aleatoria": controle["noites_evitadas_por_troca"] if controle else None,
         },
-        "resumo": resumo, "execucoes": linhas,
+        "resumo": resumo, "sensibilidade_eficacia": sensibilidade, "execucoes": linhas,
     }
     print("\nResumo (média das sementes; redução em relação à manutenção reativa):")
     print(pd.DataFrame(resumo)[["politica", "k", "noites_apagadas_media", "reducao_noites_apagadas_pct",
@@ -257,11 +275,13 @@ def main() -> None:
     parser.add_argument("--dias", type=int, default=365)
     parser.add_argument("--sem-mlflow", action="store_true")
     parser.add_argument("--so-resumo", action="store_true", help="refaz o resumo das execuções já salvas")
+    parser.add_argument("--eficacias", type=float, nargs="*", default=[0.7, 0.5],
+                        help="eficácias da troca preventiva para a análise de sensibilidade (k = 10)")
     args = parser.parse_args()
     if args.so_resumo:
         print(json.dumps(refazer_resumo()["destaque"], ensure_ascii=False, indent=2))
         return
-    avaliar(args.sementes, tuple(args.k), args.dias, usar_mlflow=not args.sem_mlflow)
+    avaliar(args.sementes, tuple(args.k), args.dias, usar_mlflow=not args.sem_mlflow, eficacias=tuple(args.eficacias))
 
 
 if __name__ == "__main__":

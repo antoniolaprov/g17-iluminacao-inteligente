@@ -16,6 +16,12 @@ import numpy as np
 import pandas as pd
 
 JANELA_DIAS = 14
+# Lei de Arrhenius, a regra padrão de confiabilidade de eletrônica: o desgaste acelera com o calor.
+# Energia de ativação típica de drivers de LED e temperatura de referência (as mesmas premissas do
+# simulador, docs/PREMISSAS_SIMULADOR.md). Com dados reais, esses dois números seriam ajustados.
+EA_EV = 0.7
+T_REF_C = 55.0
+K_BOLTZMANN_EV = 8.617e-5
 
 # Faixas fisicamente possíveis; fora delas a leitura é erro de medição, não defeito
 FAIXAS = {
@@ -32,6 +38,8 @@ FEATURES = [
     "horas_acumuladas", "ciclos_acumulados", "ciclos_7d",
     "potencia_w", "mes_sin", "mes_cos",
     "cintilando_7d", "dias_desde_ultima_falha",
+    # atributos físicos (09/12): o quanto o calor acelera o desgaste e as horas de uso "equivalentes"
+    "fator_arrhenius_30d", "horas_efetivas_est",
 ]
 
 
@@ -103,6 +111,12 @@ def construir_features(df: pd.DataFrame, catalogo: pd.DataFrame) -> pd.DataFrame
     df["_ult_falha"] = df.groupby("id_luminaria")["_ult_falha"].transform(lambda s: s.ffill().shift(1))
     df["dias_desde_ultima_falha"] = (df["data"] - df["_ult_falha"]).dt.days.fillna(730).clip(0, 730)
     df = df.drop(columns=["_ult_falha"])
+    # Arrhenius: fator de aceleração do desgaste pela temperatura média do driver no último mês, e as
+    # horas de uso "equivalentes" (horas acumuladas x esse fator). Uma luminária quente envelhece mais
+    # rápido do que o relógio mostra.
+    t_k = df["temp_30d"] + 273.15
+    df["fator_arrhenius_30d"] = np.exp(EA_EV / K_BOLTZMANN_EV * (1 / (T_REF_C + 273.15) - 1 / t_k))
+    df["horas_efetivas_est"] = df["horas_acumuladas"] * df["fator_arrhenius_30d"]
     return df
 
 

@@ -35,6 +35,8 @@ def _direcao(v: float) -> str:
 TEXTOS = {
     "dias_cintilando_30d": lambda v: f"cintilou em {num(v, 0)} dos últimos 30 dias",
     "cintilando_7d": lambda v: f"cintilou em {num(v, 0)} dos últimos 7 dias",
+    "fator_arrhenius_30d": lambda v: f"calor acelerando o desgaste ({num(v, 2)}× o ritmo de referência)",
+    "horas_efetivas_est": lambda v: f"{num(v, 0)} horas efetivas de uso (horas × efeito do calor)",
     "dias_desde_ultima_falha": lambda v: ("sem queima registrada nos últimos 2 anos" if v >= 730
                                           else f"{num(v, 0)} dias desde a última queima"),
     "ripple_pct": lambda v: f"ondulação da corrente de {num(v)}% no último dia",

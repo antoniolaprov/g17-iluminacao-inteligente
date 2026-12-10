@@ -377,7 +377,7 @@ fatores latentes e falhas externas. A taxa (2,46% ao mês, contra 2,39% da Emlur
 (correlação de 0,74) são calibradas com os chamados reais. Premissas e fontes:
 [`PREMISSAS_SIMULADOR.md`](PREMISSAS_SIMULADOR.md).
 
-**Rótulo e atributos** (`ml/src/parque_features.py`): y(t) = 1 se falhar em (t, t+14]. Os 26 atributos
+**Rótulo e atributos** (`ml/src/parque_features.py`): y(t) = 1 se falhar em (t, t+14]. Os 28 atributos
 usam só o passado:
 - temperatura: 24 h, 7 e 30 dias, tendência e máxima;
 - tensão: máxima e mínima de 7 dias;
@@ -386,55 +386,96 @@ usam só o passado:
 - ripple: atual, 7 dias, máximo e tendência;
 - dias cintilando em 7 e em 30 dias;
 - dias desde a última queima;
-- horas e ciclos acumulados, potência e mês (seno e cosseno).
+- horas e ciclos acumulados, potência e mês (seno e cosseno);
+- **físicos (09/12):** fator de Arrhenius da temperatura de 30 dias (quanto o calor acelera o desgaste,
+  Ea = 0,7 eV, referência 55 °C) e "horas efetivas" (horas acumuladas × esse fator).
 
-"Dias cintilando em 7" e "dias desde a última queima" foram acrescentados pelo Felipe em 03/12. Linhas
+"Dias cintilando em 7" e "dias desde a última queima" foram acrescentados pelo Felipe em 03/12. Os dois
+atributos físicos entraram em 09/12 e já são o 4º e o 5º mais importantes. Linhas
 com a luminária apagada ficam fora. Cerca de 1,1% das linhas são positivas.
 
 **Protocolo** (`ml/src/treinar_falha.py`): divisão por data em treino (~70% dos dias), validação
 (~15%) e teste (~15%), com 14 dias de intervalo entre eles. Os períodos andam quando chegam dias novos:
 o serviço `parque` acrescenta um dia simulado a cada 30 s enquanto a demo está ligada. No modelo em
-produção (treinado em 07/12), o banco já tinha cerca de 1 milhão de leituras: treino de 31/01/2024 a
-21/01/2028, validação de 04/02/2028 a 30/11/2028 e teste de 14/12/2028 a 24/10/2029. O Optuna faz 20
-tentativas por modelo (TPE), com validação walk-forward de 5 dobras dentro do treino. No treino fica 1 em
-cada 4 negativos e todos os positivos; a calibração (Platt ou isotônica, escolhida pelo Brier na
-validação) corrige as probabilidades. O modelo é escolhido pela PR-AUC na validação.
+produção (treinado em 09/12), o banco já tinha cerca de 1 milhão de leituras: treino de 31/01/2024 a
+21/01/2028, validação de 04/02/2028 a 30/11/2028 e teste de 14/12/2028 a 24/10/2029.
+
+**Treino com parques variados (randomização de domínio, 09/12):** além do parque do banco, o treino
+recebe 3 parques simulados extras (sementes 311 a 313, 730 dias cada) com premissas sorteadas: noite de
+24 a 29 °C, surtos de 0,006 a 0,022 por dia e irregularidade do lote (σ latente) de 0,45 a 0,95. Eles
+entram **só no período de treino** (cerca de 1 milhão de linhas a mais); validação e teste continuam só
+com o parque do banco. Assim o modelo não decora um único "mundo". Configurável por
+`FALHA_PARQUES_EXTRAS` (0 desliga).
+
+O Optuna faz 10 tentativas por modelo (TPE; `FALHA_TRIALS`), com validação walk-forward de 5 dobras
+dentro do treino. Nas tentativas fica 1 em cada 10 negativos; no modelo final, 1 em cada 4 (todos os
+positivos). A calibração (Platt ou isotônica, escolhida pelo Brier na validação) corrige as
+probabilidades. O modelo é escolhido pela PR-AUC na validação. O treino completo leva cerca de 1 hora.
 
 **Atenção para quem mexer nos atributos:** o pipeline, a API e a simulação de impacto usam a lista de
 atributos gravada no próprio modelo (`features_do_modelo`), então mudar `FEATURES` sem retreinar não
 quebra nada. Mesmo assim, o teste `test_modelo_salvo_foi_treinado_com_os_atributos_atuais` falha até
 alguém retreinar com
-`docker compose run --rm --no-deps pipeline python ml/src/treinar_falha.py` (cerca de 25 min).
+`docker compose run --rm --no-deps pipeline python ml/src/treinar_falha.py` (cerca de 1 hora).
 
-**Resultados do modelo em produção** (`ml/models/metadados_falha.json`, treinado em 07/12, 17h25; os
+**Resultados do modelo em produção** (`ml/models/metadados_falha.json`, treinado em 09/12, 18h57; os
 atuais também em `GET /falha/metricas` e no MLflow, `falha_14d`, versão mais nova do modelo registrado):
 
 | Modelo | PR-AUC val. | PR-AUC teste | ROC-AUC | precision@10 | recall@10 | Brier |
 |---|---|---|---|---|---|---|
-| **XGBoost calibrado (produção, isotônica)** | 0,058 | **0,045** | 0,75 | 0,10 | 0,19 | **0,011** |
-| XGBoost sem calibrar (escolhido na validação) | 0,057 | 0,050 | 0,76 | 0,09 | 0,17 | 0,197 |
-| Random Forest | 0,056 | 0,050 | 0,76 | 0,09 | 0,17 | 0,193 |
+| **XGBoost calibrado (produção, isotônica)** | 0,073 | **0,060** | 0,77 | 0,10 | 0,19 | **0,011** |
+| XGBoost sem calibrar (escolhido na validação) | 0,069 | 0,073 | 0,77 | 0,08 | 0,15 | 0,186 |
+| Random Forest | 0,067 | 0,059 | 0,77 | 0,07 | 0,15 | 0,188 |
 | Regra: horas acumuladas (melhor baseline) | 0,033 | 0,020 | 0,64 | 0,04 | 0,06 | — |
 | Regra: temperatura de 7 dias | 0,013 | 0,016 | 0,59 | 0,02 | 0,03 | — |
 | Aleatório estratificado | 0,011 | 0,011 | 0,50 | 0,02 | 0,02 | 0,023 |
 
-Como ler: a taxa de positivos no teste é 1,1%, então PR-AUC 0,045–0,050 é cerca de 4 vezes o acaso e 2,5
-vezes a melhor regra simples. Das 10 luminárias de maior risco em cada dia, cerca de 1 falha nos 14 dias
-seguintes. A calibração isotônica deixa as probabilidades confiáveis: o Brier cai de 0,20 para 0,011, e o
-Brier skill score, que o Felipe acrescentou, fica em +0,017, melhor que prever sempre a taxa média. Em
-troca, ela cria empates e baixa um pouco a PR-AUC (de 0,050 para 0,045). O limiar de F1 é 0,062 (F1 de
-0,12 no teste). Atributos mais importantes: ripple de 7 dias, ripple do dia, ripple máximo, carga
-relativa de 7 dias e dias cintilando em 7, todos sinais de que a luminária está degradando.
+Como ler: a taxa de positivos no teste é 1,1%, então PR-AUC 0,060–0,073 é cerca de 5 a 6 vezes o acaso e
+3 vezes a melhor regra simples. Das 10 luminárias de maior risco em cada dia, cerca de 1 falha nos 14 dias
+seguintes. A calibração isotônica deixa as probabilidades confiáveis: o Brier cai de 0,19 para 0,011, e o
+Brier skill score fica em +0,018, melhor que prever sempre a taxa média. Em troca, ela cria empates e
+baixa a PR-AUC do teste (de 0,073 para 0,060). O limiar de F1 é 0,056 (F1 de 0,11 no teste). Atributos
+mais importantes: ripple máximo de 7 dias, ripple de 7 dias, ripple do dia, horas efetivas e fator de
+Arrhenius: sinais de degradação e de desgaste acelerado pelo calor.
+
+Antes dos atributos físicos e dos parques extras (modelo de 07/12), a PR-AUC de teste era 0,045
+(calibrado) e 0,050 (sem calibrar), com o mesmo banco e os mesmos períodos.
 
 **Variação entre treinos:** o modelo já foi treinado 5 vezes, com o banco crescendo e o teste andando no
 tempo. A PR-AUC de teste deu 0,098, 0,067 e 0,071 em 26/11, com ~700 positivos no teste e 24 atributos,
-e 0,045 a 0,050 em 07/12, com ~1.700 positivos, 26 atributos e o teste em 2029. Em todas venceu os
-baselines, mas a nota varia de um período para outro. O relatório deve mostrar validação e teste e citar
-essa variação.
+e 0,045 a 0,050 em 07/12, com ~1.700 positivos, 26 atributos e o teste em 2029. Em 09/12, com 28
+atributos e os parques extras, foi 0,060 (0,073 sem calibrar). Em todas venceu os baselines, mas a nota
+varia de um período para outro. O relatório deve mostrar validação e teste e citar essa variação. A
+avaliação em 5 parques novos (abaixo) mede essa variação de forma controlada.
 
-**Robustez** (premissas alteradas): a PR-AUC fica em 0,039 (noites 3 °C mais quentes), 0,057 (surtos em
-dobro) e 0,032 (lote mais irregular). O modelo depende das premissas do simulador, o que deve ir para o
-relatório como limitação. Notebook com EDA, curvas e análise crítica:
+**Robustez** (premissas alteradas, no próprio treino): a PR-AUC fica em 0,048 (noites 3 °C mais
+quentes), 0,071 (surtos em dobro) e 0,036 (lote mais irregular); antes de 09/12 era 0,039, 0,057 e 0,032.
+Parte da queda não é do modelo: com o lote mais irregular, a falha fica mais aleatória e nem o oráculo
+prevê tão bem (veja "Quão bom o modelo é de verdade", abaixo).
+
+**Quão bom o modelo é de verdade? (09/12, `ml/src/avaliar_generalizacao.py`)** A PR-AUC baixa em
+número absoluto não quer dizer modelo ruim: a queima depende de sorte (surtos, falhas externas) e de
+coisas que a telemetria não mede. Para medir o teto, o simulador passou a guardar o **risco verdadeiro**
+de cada luminária em cada dia (`Parque.risco_oculto`, sem mudar nenhum sorteio). Um **oráculo** que
+conhece esse risco é o melhor previsor possível. O modelo foi testado em **5 parques que nunca viu**
+(sementes 201 a 205, 1 ano cada):
+
+| Quem prevê | PR-AUC média (± desvio entre parques) | precision@10 |
+|---|---|---|
+| Acaso (taxa de positivos) | 0,011 | 0,01 |
+| Regra: horas acumuladas | 0,022 ± 0,007 | — |
+| **Nosso modelo** | **0,052 ± 0,011** | **0,088** |
+| Oráculo (teto possível) | 0,077 ± 0,007 | 0,110 |
+
+Fração do teto = (modelo − acaso) ÷ (oráculo − acaso): o modelo alcança **62% ± 16%** do ganho possível
+sobre o acaso (antes dos atributos físicos e dos parques extras, 52% ± 12%). Nos cenários com premissas
+alteradas, alcança **67%** (noites +3 °C), **67%** (surtos em dobro) e **62%** (lote mais irregular), ou
+seja, a fração do teto **não cai** fora das premissas: quando a PR-AUC cai, cai também a do oráculo, porque
+o mundo ficou mais difícil de prever. O desvio entre parques (±0,011) também mostra que a variação entre
+treinos é em boa parte do próprio parque, não do modelo. Onde ver: a aba Modelo do painel,
+`GET /falha/generalizacao`, `ml/models/avaliacao_generalizacao.json` e o MLflow (run
+`avaliacao_generalizacao_teto`). Para rodar de novo, cerca de 3 minutos:
+`docker compose run --rm --no-deps pipeline python ml/src/avaliar_generalizacao.py`. Notebook com EDA, curvas e análise crítica:
 `applications/ml/notebooks/03_falha_14d.ipynb`. Tudo no MLflow, experimento `falha_14d`.
 
 **Uso ao vivo** (`ml/src/pipeline_parque.py`, serviço `pipeline` e DAG `g17_falha_14d`): a cada dia
@@ -462,13 +503,19 @@ mesmo reparo depois de cada queima:
 
 A aleatória tem o mesmo esforço da preditiva; a diferença entre as duas é o efeito do modelo. Foram
 5 parques que o modelo nunca viu (sementes 101 a 105), com k = 5, 10 e 20. Com k = 10, as noites de
-luminária apagada no ano caem de 846 (reativa) para **420 (−50,1% ± 4,7)**; na aleatória ficam em 710
-(−15,5%). Cada troca guiada pelo modelo evita 1,58 noite de rua escura, contra 0,50 de uma troca ao
-acaso. As queimas caem 51%. Com k = 5, a redução é de 35%; com k = 20, de 63%. Números refeitos em
-07/12 com o modelo retreinado (26 atributos), praticamente iguais aos de 28/11.
+luminária apagada no ano caem de 846 (reativa) para **415 (−50,6% ± 5,1)**; na aleatória ficam em 695
+(−17,5%). Cada troca guiada pelo modelo evita 1,60 noite de rua escura, contra 0,56 de uma troca ao
+acaso. As queimas caem 51%. Com k = 5, a redução é de 37%; com k = 20, de 66%. Números refeitos em
+09/12 com o modelo de 28 atributos.
 
-Limitações: a troca preventiva é tratada como perfeita (a luminária volta nova); a preditiva faz mais
-intervenções no total (336 por ano contra 138 da reativa, com k = 10); os dados são simulados. Onde
+**E se a troca nem sempre resolver? (09/12)** A simulação original trata a troca preventiva como
+perfeita. Agora há uma análise de sensibilidade com k = 10: com **eficácia de 70%** (3 em cada 10 visitas
+não resolvem nada, mas contam como esforço) a preditiva ainda reduz **41%** (± 3,1) e a aleatória 14%;
+com **eficácia de 50%**, a preditiva reduz **34%** (± 5,4) e a aleatória 10%. O ganho do modelo sobre o
+acaso continua cerca de 3 vezes maior em todos os casos.
+
+Limitações: a preditiva faz mais intervenções no total (337 por ano contra 138 da reativa, com k = 10);
+os dados são simulados. Onde
 ver: a aba Impacto do painel, `GET /manutencao/avaliacao`, `ml/models/avaliacao_manutencao.json` e o
 MLflow (run `avaliacao_politicas_manutencao`). Para rodar de novo, cerca de 5 minutos:
 `docker compose run --rm --no-deps pipeline python ml/src/avaliar_manutencao.py --sementes 5`.

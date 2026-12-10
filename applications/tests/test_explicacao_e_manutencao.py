@@ -134,3 +134,41 @@ def test_modelo_salvo_foi_treinado_com_os_atributos_atuais():
     assert meta["features"] == FEATURES, (
         "O modelo salvo (ml/models/modelo_falha.joblib) foi treinado com outros atributos. "
         "Retreine com: docker compose run --rm --no-deps pipeline python ml/src/treinar_falha.py")
+
+
+# ---------------- oráculo, parques novos e troca imperfeita (09/12) ----------------
+def test_risco_oculto_nao_muda_a_telemetria():
+    """Guardar o risco verdadeiro não pode mexer nos sorteios: a telemetria tem que ser a mesma."""
+    from parque import Parque, carregar_premissas
+    p = carregar_premissas({"luminarias": 30, "luminarias_minimo_por_bairro": 1})
+    parque = Parque(p, 10.0)
+    df = parque.passo()
+    assert parque.risco_oculto.shape == (30,)
+    validos = parque.risco_oculto[~np.isnan(parque.risco_oculto)]
+    assert ((validos >= 0) & (validos <= 1)).all()
+    import pandas as pd
+    pd.testing.assert_frame_equal(df, Parque(p, 10.0).passo())
+
+
+def test_avaliacao_em_parque_novo_tem_oraculo_e_fracao_do_teto(dados_e_modelo, monkeypatch):
+    import avaliar_generalizacao as G
+    _, _, calibrado = dados_e_modelo
+    monkeypatch.setattr(G, "HISTORICO", 40)
+    dados = G.preparar(*G.simular(201, dias=120, luminarias=60))
+    r = G.medir(dados, calibrado, 201)
+    assert {"modelo", "oraculo", "regra_horas_acumuladas", "aleatorio"} <= set(r)
+    assert 0 <= r["oraculo"]["pr_auc"] <= 1 and r["positivos"] > 0
+    if r["fracao_do_teto"] is not None:
+        assert r["fracao_do_teto"] < 2
+
+
+def test_troca_que_nao_resolve_conta_como_esforco(dados_e_modelo, monkeypatch):
+    import avaliar_manutencao as A
+    _, _, calibrado = dados_e_modelo
+    monkeypatch.setattr(A, "HISTORICO", 40)
+    escala = A.escala_calibrada()
+    nunca = A.simular("aleatoria", 101, 5, 28, calibrado, escala, eficacia=0.0)
+    reativa = A.simular("reativa", 101, 0, 28, calibrado, escala)
+    assert nunca["trocas_preventivas"] == 10 and nunca["eficacia"] == 0.0
+    # sem nenhuma troca resolvendo, o parque evolui igual ao da manutenção reativa
+    assert nunca["noites_apagadas"] == reativa["noites_apagadas"]

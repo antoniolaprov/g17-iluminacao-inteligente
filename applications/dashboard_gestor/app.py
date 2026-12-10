@@ -251,6 +251,20 @@ with aba_impacto:
             "noites_apagadas_cpted_alta_media": "Noites apagadas em vias CPTED alta", "trocas_preventivas": "Trocas no ano",
             "noites_evitadas_por_troca": "Noites evitadas por troca", "pct_trocas_em_cintilantes": "% trocas em cintilantes"})
         st.dataframe(tabela, hide_index=True, use_container_width=True)
+        if av.get("sensibilidade_eficacia"):
+            st.subheader("E se a troca preventiva nem sempre resolver?")
+            sens = pd.DataFrame([{"Eficácia da troca": 1.0, "Política": nomes[r["politica"]],
+                                  "Redução de noites escuras (%)": r["reducao_noites_apagadas_pct"]}
+                                 for r in av["resumo"] if r["k"] == 10 and r["politica"] != "reativa"]
+                                + [{"Eficácia da troca": r["eficacia"], "Política": nomes[r["politica"]],
+                                    "Redução de noites escuras (%)": r["reducao_noites_apagadas_pct"]}
+                                   for r in av["sensibilidade_eficacia"]])
+            tab = sens.pivot(index="Eficácia da troca", columns="Política", values="Redução de noites escuras (%)")
+            tab = tab.sort_index(ascending=False)
+            tab.index = [f"{e:.0%}" for e in tab.index]
+            st.dataframe(tab, use_container_width=True)
+            st.caption("Eficácia = chance de a visita da equipe resolver de verdade (com 70%, 3 em cada 10 trocas não "
+                       "adiantam nada, mas contam como esforço). Com 10 trocas por quinzena.")
         st.caption("A troca preventiva devolve uma luminária nova e é feita de dia. A política aleatória tem o mesmo "
                    "número de trocas da preditiva: a diferença entre as duas é o efeito do modelo. Resultado em "
                    "dados simulados, calibrados pelos chamados reais da Emlurb.")
@@ -284,6 +298,37 @@ with aba_modelo:
                    .rename_axis("atributo").reset_index(name="importância"))
             st.altair_chart(alt.Chart(imp).mark_bar().encode(
                 x="importância:Q", y=alt.Y("atributo:N", sort="-x", title=None)), use_container_width=True)
+        gen = api("/falha/generalizacao")
+        if "_erro" not in gen:
+            x = gen["resumo"]
+            st.subheader("Quão bom o modelo é de verdade? (5 parques novos)")
+            st.markdown(
+                f"Em **{len(gen['sementes'])} parques que o modelo nunca viu**, a PR-AUC média foi "
+                f"**{x['modelo_pr_auc']['media']:.3f} ± {x['modelo_pr_auc']['desvio']:.3f}**. Nem um modelo perfeito "
+                f"chegaria perto de 1: a queima depende de sorte (surtos, falhas externas) e de coisas que a "
+                f"telemetria não mede. Um **oráculo** que conhece o risco oculto de cada luminária chega a "
+                f"**{x['oraculo_pr_auc']['media']:.3f}**. O modelo alcança **{x['fracao_do_teto']['media']:.0%}** do "
+                f"ganho possível sobre o acaso ({x['taxa_positivos']['media']:.3f}).")
+            comp = pd.DataFrame({
+                "Quem prevê": ["Acaso", "Regra: horas acumuladas", "Nosso modelo", "Oráculo (teto possível)"],
+                "PR-AUC média": [x["taxa_positivos"]["media"], x["regra_pr_auc"]["media"],
+                                 x["modelo_pr_auc"]["media"], x["oraculo_pr_auc"]["media"]]})
+            st.altair_chart(alt.Chart(comp).mark_bar().encode(
+                x=alt.X("PR-AUC média:Q"), y=alt.Y("Quem prevê:N", sort=None, title=None),
+                color=alt.Color("Quem prevê:N", legend=None,
+                                scale=alt.Scale(domain=comp["Quem prevê"].tolist(),
+                                                range=["#9e9e9e", "#e9c46a", "#2a9d8f", "#264653"]))),
+                use_container_width=True)
+            cen = pd.DataFrame([{"Cenário": nome, "PR-AUC do modelo": c["resumo"]["modelo_pr_auc"]["media"],
+                                 "PR-AUC do oráculo": c["resumo"]["oraculo_pr_auc"]["media"],
+                                 "Fração do teto": c["resumo"]["fracao_do_teto"]["media"]}
+                                for nome, c in gen["cenarios"].items()])
+            cen.loc[len(cen)] = ["Base (5 parques)", x["modelo_pr_auc"]["media"], x["oraculo_pr_auc"]["media"],
+                                 x["fracao_do_teto"]["media"]]
+            st.markdown("**Robustez:** com premissas alteradas, a fração do teto se mantém. Quando a nota cai, cai "
+                        "também a do oráculo: o mundo ficou mais difícil de prever, não o modelo que ficou frágil.")
+            st.dataframe(cen, hide_index=True, use_container_width=True,
+                         column_config={"Fração do teto": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1)})
         st.caption("Resultados sobre dados SIMULADOS (proposta, g.5): não equivalem ao comportamento real das "
                    "luminárias do Recife.")
 

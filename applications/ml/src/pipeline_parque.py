@@ -228,7 +228,7 @@ def servir() -> None:
             from treinar_falha import treinar
             print("[pipeline] treinando o modelo de falha em 14 dias...", flush=True)
             # retreino automático mais leve (8 tentativas do Optuna por modelo) para não pesar na demo;
-            # o treino completo (20 tentativas) é o do DAG semanal ou o manual
+            # o treino completo (10 tentativas, com os parques extras) é o do DAG semanal ou o manual
             treinar(n_trials=int(os.getenv("PIPELINE_RETREINO_TRIALS", "8")))
             dia_do_treino = data_mais_recente()
         except Exception as erro:
