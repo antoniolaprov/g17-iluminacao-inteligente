@@ -60,6 +60,9 @@ services:
       DOMINIO: ${DOMINIO:?defina DOMINIO no applications/.env}
       USUARIO_DEMO: ${USUARIO_DEMO:-g17}
       SENHA_HASH: ${SENHA_HASH:?defina SENHA_HASH no applications/.env}
+      # login da avaliação (publicável no README); sem ele no .env, vale o mesmo do grupo
+      USUARIO_AVALIACAO: ${USUARIO_AVALIACAO:-avaliacao}
+      SENHA_AVALIACAO_HASH: ${SENHA_AVALIACAO_HASH:-${SENHA_HASH}}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_dados:/data

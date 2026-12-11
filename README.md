@@ -16,27 +16,60 @@ cada um, diz o que foi feito, **onde ver funcionando (online)** e **onde está n
 
 ---
 
-## Sistema no ar (nada para instalar)
+## Acesso ao sistema no ar (nada para instalar)
 
-A arquitetura completa roda num servidor na nuvem (DigitalOcean), ligada 24 h, com HTTPS:
+A arquitetura completa roda num servidor na nuvem (DigitalOcean), ligada 24 h, com HTTPS.
 
-| Serviço | Link | Acesso |
+### Login da avaliação
+
+| | |
+|---|---|
+| **Usuário** | `avaliacao` |
+| **Senha** | `rFAtf7C12dTR` |
+
+O mesmo usuário e a mesma senha valem para **todos** os serviços que pedem login:
+
+| Serviço | Link | Como entrar |
 |---|---|---|
-| **Dashboard do gestor** (Streamlit + mapa) | https://painel.143-198-30-75.sslip.io | Público |
-| **Airflow** (orquestração do pipeline) | https://airflow.143-198-30-75.sslip.io | Usuário `admin` + senha* |
-| **MLflow** (experimentos e métricas) | https://mlflow.143-198-30-75.sslip.io | Usuário `g17` + senha* |
-| **API** (FastAPI, documentação interativa) | https://api.143-198-30-75.sslip.io/docs | Usuário `g17` + senha* |
-| **Dashboard da maquete** (MQTT em tempo real) | https://api.143-198-30-75.sslip.io/maquete?broker=wss://api.143-198-30-75.sslip.io/mqtt | Usuário `g17` + senha* |
+| **Dashboard do gestor** (Streamlit + mapa) | https://painel.143-198-30-75.sslip.io | Aberto, sem login |
+| **Airflow** (orquestração do pipeline) | https://airflow.143-198-30-75.sslip.io | Tela de login do Airflow |
+| **MLflow** (experimentos e métricas) | https://mlflow.143-198-30-75.sslip.io | Janela de login do navegador |
+| **API** (FastAPI, documentação interativa) | https://api.143-198-30-75.sslip.io/docs | Janela de login do navegador |
+| **Dashboard da maquete** (MQTT em tempo real) | https://api.143-198-30-75.sslip.io/maquete?broker=wss://api.143-198-30-75.sslip.io/mqtt | Janela de login do navegador |
 
-\* **O grupo envia as senhas ao professor por mensagem**, porque este repositório é público (o MLflow e
-o Airflow permitem apagar e disparar execuções).
+**Sobre a conta:**
+
+- a conta é **só para a avaliação**, porque o repositório é público;
+- no **Airflow**, ela vê tudo e pode **disparar e acompanhar os DAGs** (papel "User"), mas não mexe em
+  configurações;
+- no **MLflow**, ela vê todos os experimentos, mas **apagar e restaurar estão bloqueados** para
+  proteger os treinos.
+
+**Se o navegador não mostrar a janela de login**, abra o link numa aba anônima. A janela é a do
+próprio navegador (MLflow, API e maquete), e não uma página do site.
 
 **No servidor:**
 
 - o parque simulado avança **1 dia a cada 60 segundos**;
 - a cada dia novo, o pipeline consome a telemetria, prevê a falha, prioriza e planeja a dimerização;
+- o DAG `g17_falha_14d` roda sozinho a cada hora no Airflow;
 - o poste da maquete (P01) aparece **simulado**, porque a placa ESP32 física é mostrada ao vivo na
   apresentação.
+
+### Como verificar cada requisito (checklist)
+
+| # | Requisito | Abra | O que conferir |
+|---|---|---|---|
+| 1 | Dataset bootstrap + MQTT + persistência | **Dashboard da maquete** e aba **Operação** do painel | As mensagens MQTT chegando ao vivo e as 500 luminárias com dados (gravados no PostgreSQL) |
+| 2 | Pipeline Airflow + EDA + preparação | **Airflow** → DAG `g17_falha_14d` → aba *Graph*; notebook [`03_falha_14d.ipynb`](applications/ml/notebooks/03_falha_14d.ipynb), seções 1 a 3 | As tarefas validar → prever → priorizar → dimerizar com execuções verdes, e a EDA e a limpeza no notebook |
+| 3 | Baseline + MLflow | **MLflow** → experimento `falha_14d` → run `baseline_regressao_logistica` | Parâmetros, métricas (PR-AUC de validação e teste) e artefatos: curva ROC, matriz de confusão e modelo |
+| 4 | ≥ 3 modelos + visualizações + análise crítica | **MLflow** → `falha_14d` → marque as runs e clique em **Compare**; notebook 03, seções 4, 5, 5.1 e 7 | Regressão logística, Random Forest, XGBoost e regras lado a lado; curvas PR e ROC, matriz de confusão e calibração |
+| 5 | Otimização de hiperparâmetros | **MLflow** → `falha_14d` → runs `tuning_xgboost` e `tuning_random_forest` | Cada tentativa do Optuna, com os parâmetros testados e a PR-AUC média ± desvio |
+| 6 | Validação cruzada + overfitting + generalização | Aba **Modelo** do painel ("Quão bom o modelo é de verdade?"); notebook 03, seções 6 e 10 | A validação walk-forward, a robustez e o resultado em 5 parques nunca vistos, comparado com o teto (oráculo) |
+| 7 | Integração com dados novos | Painel: a **data de referência** muda a cada minuto; **API** → `GET /previsoes` → *Try it out* | Previsões novas a cada dia simulado que chega pelo MQTT |
+| 8 | Docker Compose (um comando) | [`applications/docker-compose.yml`](applications/docker-compose.yml) | 14 serviços, que sobem com um único comando (o próprio servidor no ar é a prova) |
+| 9 | Dashboard integrado | **Painel** (7 abas) e **dashboard da maquete** | Indicadores, as inferências do modelo no mapa e na lista, e o monitoramento em execução |
+| 10 | Apresentação completa | Esta página e a **Mostra TechDesign (12/12)** | A arquitetura de ponta a ponta, as decisões técnicas e as limitações (seções abaixo) |
 
 ### Arquitetura
 
@@ -65,14 +98,14 @@ Tudo sobe com **um comando** do Docker Compose (entregável 8).
 
 ## Roteiro rápido (cerca de 15 minutos)
 
-1. **Dashboard** (5 min): abra o painel e passe pelas abas **Operação**, **Impacto**, **Luminária**,
-   **Modelo** e **Dimerização**.
+1. **Painel** (5 min): passe pelas abas **Operação**, **Impacto**, **Luminária**, **Modelo** e
+   **Dimerização**.
 2. **MLflow** (4 min): no experimento `falha_14d`, marque as runs `xgboost`, `random_forest`,
    `baseline_regressao_logistica` e as regras, e clique em **Compare**.
-3. **Airflow** (3 min): abra o DAG `g17_falha_14d`, veja o grafo de tarefas e clique em **Trigger DAG**
-   para rodar uma vez.
-4. **Notebook** (3 min): abra o [`03_falha_14d.ipynb`](applications/ml/notebooks/03_falha_14d.ipynb)
-   no GitHub, que já mostra os gráficos sem rodar nada.
+3. **Airflow** (3 min): no DAG `g17_falha_14d`, veja o grafo e o histórico. O botão ▶ (*Trigger DAG*)
+   roda o pipeline uma vez.
+4. **Notebook** (3 min): o [`03_falha_14d.ipynb`](applications/ml/notebooks/03_falha_14d.ipynb) abre no
+   GitHub com todos os gráficos, sem rodar nada.
 
 ---
 
@@ -164,7 +197,7 @@ Todos foram comparados na **mesma divisão temporal**:
 |---|---|
 | **O que fizemos** | **14 serviços num único `docker-compose.yml`:** Mosquitto (broker MQTT), PostgreSQL, Airflow, MLflow, API (FastAPI), dashboard (Streamlit), simulador do parque, ingestor, coletor, pipeline, anomalias, rota, simulador de postes e um Caddy (HTTPS, só no deploy) |
 | **Um comando** | `cd applications`, depois `docker compose --profile sim --profile airflow up -d --build`. No Windows, dois cliques em `INICIAR_DEMO.bat` |
-| **Deploy** | O mesmo Compose roda no servidor da nuvem (seção "Sistema no ar"), com o ajuste [`docker-compose.nuvem.yml`](applications/docker-compose.nuvem.yml) e o instalador [`deploy/instalar_servidor.sh`](applications/deploy/instalar_servidor.sh). Guia em [`docs/DEPLOY_NUVEM.md`](docs/DEPLOY_NUVEM.md) |
+| **Deploy** | O mesmo Compose roda no servidor da nuvem (seção "Acesso ao sistema no ar"), com o ajuste [`docker-compose.nuvem.yml`](applications/docker-compose.nuvem.yml) e o instalador [`deploy/instalar_servidor.sh`](applications/deploy/instalar_servidor.sh). Guia em [`docs/DEPLOY_NUVEM.md`](docs/DEPLOY_NUVEM.md) |
 | **Código** | [`applications/docker-compose.yml`](applications/docker-compose.yml), [`applications/Dockerfile`](applications/Dockerfile), [`applications/airflow/Dockerfile`](applications/airflow/Dockerfile) |
 
 ### 9. Dashboard integrado
@@ -180,7 +213,7 @@ Todos foram comparados na **mesma divisão temporal**:
 
 O funcionamento integrado é mostrado ao vivo na **Mostra TechDesign (12/12)**: a placa ESP32 publica
 por MQTT, o pipeline consome e prevê, e o dashboard mostra o resultado. Fora da Mostra, toda a
-arquitetura pode ser vista pelos links da seção "Sistema no ar".
+arquitetura pode ser vista pelos links da seção "Acesso ao sistema no ar".
 
 **Principais decisões técnicas:**
 

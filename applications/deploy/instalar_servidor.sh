@@ -93,6 +93,18 @@ else
 fi
 DOMINIO=$(grep -E '^DOMINIO=' .env | cut -d= -f2)
 
+# Login da avaliação (pode ir para o README público): o mesmo usuário e senha no Caddy (API, maquete,
+# MLflow) e no Airflow (papel "User": vê e dispara DAGs, sem mexer em configurações). Para escolher a
+# senha: SENHA_AVALIACAO=... sudo -E bash instalar.sh
+if ! grep -q '^SENHA_AVALIACAO=' .env; then
+  SENHA_AV="${SENHA_AVALIACAO:-$(openssl rand -base64 12 | tr -dc 'A-Za-z0-9' | head -c 12)}"
+  docker pull -q caddy:2.8-alpine >/dev/null
+  HASH_AV=$(docker run --rm caddy:2.8-alpine caddy hash-password --plaintext "${SENHA_AV}" | tr -d '\r')
+  printf "USUARIO_AVALIACAO=avaliacao\nSENHA_AVALIACAO=%s\nSENHA_AVALIACAO_HASH='%s'\n" "${SENHA_AV}" "${HASH_AV}" >> .env
+  printf 'avaliacao (API, maquete, MLflow e Airflow): %s\n' "${SENHA_AV}" >> "${ARQ_SENHA}"
+  echo "login da avaliação criado (usuário avaliacao)"
+fi
+
 dc() { docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim --profile airflow "$@"; }
 
 passo "6/8 Histórico do MLflow"
@@ -139,6 +151,19 @@ if ! tem_experimento falha_14d; then
   fi
 fi
 
+# Airflow: usuário da avaliação e DAGs de operação ligados (o de treino semanal fica pausado: ~1 hora)
+SENHA_AV=$(grep -E '^SENHA_AVALIACAO=' .env | cut -d= -f2-)
+for _ in $(seq 1 60); do
+  dc exec -T airflow airflow dags list -o plain 2>/dev/null | grep -q g17_falha_14d && break
+  sleep 5
+done
+if ! dc exec -T airflow airflow users list 2>/dev/null | grep -qw avaliacao; then
+  dc exec -T airflow airflow users create -u avaliacao -p "${SENHA_AV}" -r User \
+    -f Avaliacao -l G17 -e avaliacao@example.com >/dev/null 2>&1 && echo "Airflow: usuário avaliacao criado"
+fi
+dc exec -T airflow airflow dags unpause g17_falha_14d >/dev/null 2>&1 || true
+dc exec -T airflow airflow dags unpause g17_risco_bairro >/dev/null 2>&1 || true
+
 passo "8/8 Firewall"
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
   ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
@@ -156,7 +181,7 @@ Dashboard da maquete:        https://api.${DOMINIO}/maquete?broker=wss://api.${D
 API (documentação):          https://api.${DOMINIO}/docs
 MLflow:                      https://mlflow.${DOMINIO}
 Airflow:                     https://airflow.${DOMINIO}  (usuário admin; senha: veja abaixo)
-Usuário e senha da API, maquete e MLflow: sudo cat ${ARQ_SENHA}
+Usuários e senhas (grupo e avaliação): sudo cat ${ARQ_SENHA}
 Senha do Airflow: cd ${PASTA}/applications && sudo docker compose exec airflow cat standalone_admin_password.txt
 
 O HTTPS pode levar 1 ou 2 minutos para ficar pronto. O painel fica vazio nos primeiros ~5 minutos,

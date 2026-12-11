@@ -101,6 +101,10 @@ Para levar o histórico (faça **antes** do passo 3):
 
    Guarde essa senha. Ela é sorteada pelo instalador e **não fica no Git**.
 
+   O arquivo também tem o **login da avaliação** (usuário `avaliacao`), que vale para a API, a
+   maquete, o MLflow e o Airflow e pode ser publicado no README. Para escolher essa senha na
+   instalação: `sudo SENHA_AVALIACAO=suasenha bash instalar.sh`.
+
    A senha do Airflow (usuário `admin`) é gerada por ele mesmo:
 
    ```bash

@@ -2,6 +2,9 @@
 # O Caddy pede sozinho os certificados HTTPS (Let's Encrypt) para cada endereço abaixo.
 # DOMINIO vem do applications/.env; com o IP do servidor, use <ip-com-traços>.sslip.io
 # (ex.: 203-0-113-5.sslip.io), que aponta para o IP sem precisar comprar domínio.
+#
+# Dois logins: o do grupo (USUARIO_DEMO) e o da avaliação (USUARIO_AVALIACAO), que pode ser
+# publicado no README. Para desligar o da avaliação, troque SENHA_AVALIACAO_HASH no .env.
 
 # Endereço "puro": manda para o painel
 {$DOMINIO} {
@@ -17,21 +20,25 @@ painel.{$DOMINIO} {
 api.{$DOMINIO} {
 	basic_auth {
 		{$USUARIO_DEMO} {$SENHA_HASH}
+		{$USUARIO_AVALIACAO} {$SENHA_AVALIACAO_HASH}
 	}
 	@mqtt path /mqtt
 	reverse_proxy @mqtt mosquitto:9001
 	reverse_proxy api:8000
 }
 
-# Airflow: tem login próprio (usuário admin)
+# Airflow: tem login próprio (admin do grupo e o usuário da avaliação, com papel "User")
 airflow.{$DOMINIO} {
 	reverse_proxy airflow:8080
 }
 
-# MLflow: com senha (a interface permite apagar treinos)
+# MLflow: com senha. Apagar e restaurar ficam bloqueados para todos (a demonstração é pública)
 mlflow.{$DOMINIO} {
 	basic_auth {
 		{$USUARIO_DEMO} {$SENHA_HASH}
+		{$USUARIO_AVALIACAO} {$SENHA_AVALIACAO_HASH}
 	}
+	@apagar path_regexp apagar (delete|restore)
+	respond @apagar "Bloqueado na demonstração: os treinos não podem ser apagados." 403
 	reverse_proxy mlflow:5000
 }
