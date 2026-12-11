@@ -14,6 +14,10 @@ cada um, diz o que foi feito, **onde ver funcionando (online)** e **onde está n
 > 7.g.7), o modelo é treinado e avaliado com um simulador de degradação de luminárias, e os dados reais
 > da Emlurb (Prefeitura do Recife) servem para calibrar esse simulador.
 
+**Nome da solução:** Iluminação Pública Inteligente do Recife (G17).
+
+[Google Sites do projeto](https://sites.google.com/cesar.school/previluz-iluminacao-publica/home)
+
 ---
 
 ## Acesso ao sistema no ar (nada para instalar)
@@ -272,6 +276,48 @@ dão −18%. Se 3 em cada 10 trocas não resolverem, o resultado é −41% contr
   entregável 8. Endereços: painel em http://localhost:8501, API em http://localhost:8000/docs, MLflow
   em http://localhost:5000 e Airflow em http://localhost:8080.
 
+### Como compilar e executar localmente
+
+**Central em Docker, sem a maquete.** Instale o Git e o Docker Desktop com o Docker Compose v2.
+Abra o Docker Desktop e aguarde o motor iniciar. No Windows, abra o PowerShell na pasta onde quer
+baixar o projeto e execute os dois comandos abaixo. Se já tiver o repositório, abra o PowerShell na
+raiz dele e pule para `docker compose version`.
+
+```powershell
+git clone https://github.com/antoniolaprov/g17-iluminacao-inteligente.git
+Set-Location g17-iluminacao-inteligente
+docker compose version
+Set-Location applications
+$env:SIM_INCLUIR_P01 = '1'
+docker compose --profile sim up -d --build
+docker compose --profile sim ps
+```
+
+O `--build` monta as imagens locais. Na primeira execução, aguarde também a geração do histórico
+simulado. Confira se a [API responde em `/saude`](http://localhost:8000/saude), se há dados no
+[painel do gestor](http://localhost:8501) e se chegam leituras do P01 no
+[dashboard da maquete simulada](http://localhost:8000/maquete?broker=ws://localhost:9001).
+Se os painéis ainda estiverem vazios, acompanhe `docker compose logs --tail 50 parque pipeline`.
+Para incluir o Airflow, execute `docker compose --profile airflow up -d --build` em `applications/`
+e abra [o painel do Airflow](http://localhost:8080). Para desligar os serviços, execute
+`docker compose --profile sim --profile airflow down` dentro de `applications/`.
+No Windows também é possível executar `INICIAR_DEMO.bat`, responder **N** para simular o P01
+e depois executar `PARAR_DEMO.bat` para encerrar.
+
+**Firmware do ESP32.** Para compilar e rodar sem a placa, crie um projeto ESP32 no Wokwi,
+copie `sketch.ino`, `diagram.json` e `libraries.txt` de `esp32-esp8266/poste_g17/` e clique em
+**Start Simulation**. Mantenha `SIMULACAO` em `1` e acompanhe o Serial Monitor.
+
+Para a placa física, crie um projeto **Arduino** no PlatformIO com a placa
+**DOIT ESP32 DEVKIT V1** (`esp32doit-devkit-v1`). Copie o sketch para `src/sketch.ino`,
+retire o `src/main.cpp` de exemplo e acrescente `lib_deps = knolleary/PubSubClient` e
+`monitor_speed = 115200` à seção `[env:esp32doit-devkit-v1]` do `platformio.ini`.
+Na cópia local do sketch, ajuste `SIMULACAO` para `0` e configure o Wi-Fi. Conecte a placa
+por USB e use **Build** para compilar, **Upload** para gravar e **Serial Monitor** para conferir
+a inicialização. Mantenha as credenciais fora do Git. Para os detalhes de montagem e testes,
+consulte a [visão geral do projeto](docs/VISAO_GERAL.md#6-como-rodar-no-simulador-wokwi).
+Para conectar a placa física à central local, siga o [guia da ponte MQTT](applications/README.md#ligar-o-poste-físico-esp32-no-mosquitto-local).
+
 ## Mais documentos
 
 | Documento | Para quê |
@@ -291,7 +337,17 @@ assistente **Claude Code** (Anthropic). Os commits feitos com esse apoio termina
 relatório CSBC, a IA foi usada apenas para revisão de texto. A declaração completa está em
 [`docs/VISAO_GERAL.md`](docs/VISAO_GERAL.md#uso-de-inteligência-artificial).
 
+O Codex (OpenAI) auxiliou na revisão deste README e na documentação das instruções de compilação e execução.
+
 ## Equipe
 
-Antônio Augusto, Arthur Sales, Bruno Mayer, Felipe Andrade, Henrique Figueredo, Luiz Claudio Pinheiro
-e Miguel Becker.
+Antônio Augusto, Bruno Mayer, Felipe Andrade, Henrique Figueredo, Luiz Claudio Pinheiro e Miguel Becker.
+
+| Integrante | GitHub |
+|---|---|
+| Antônio Augusto | [@antoniolaprov](https://github.com/antoniolaprov) |
+| Bruno Mayer | [@BrunoBMayer](https://github.com/BrunoBMayer) |
+| Felipe Andrade | [@felipeandrader](https://github.com/felipeandrader) |
+| Henrique Figueredo | [@fthenri](https://github.com/fthenri) |
+| Luiz Claudio Pinheiro | [@Claudi01](https://github.com/Claudi01) |
+| Miguel Becker | [@BeckerMein](https://github.com/BeckerMein) |
