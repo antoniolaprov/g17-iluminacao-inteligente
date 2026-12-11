@@ -1,0 +1,68 @@
+# Ajustes para rodar a central num servidor na nuvem (deploy). Use junto com o docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim up -d --build
+#
+# O que muda em relação ao PC:
+# - nenhuma porta dos serviços fica aberta na internet; só o Caddy (80/443), que serve tudo com
+#   HTTPS automático (Let's Encrypt) em painel.<DOMINIO>, api.<DOMINIO> e mlflow.<DOMINIO>;
+# - o painel do gestor é público; a API, o dashboard da maquete, o MQTT (WebSocket) e o MLflow
+#   pedem usuário e senha (USUARIO_DEMO / SENHA_HASH no .env);
+# - o parque avança 1 dia a cada 60 s (no PC são 30 s) e o pipeline não retreina sozinho: num
+#   servidor ligado 24 h, o retreino automático rodaria a cada 3 h e ocuparia a máquina.
+#
+# As variáveis vêm do applications/.env, que o deploy/instalar_servidor.sh cria (fora do Git).
+
+services:
+  mosquitto:
+    ports: !reset []
+
+  mlflow:
+    ports: !reset []
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --allowed-hosts "mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000,mlflow.${DOMINIO}"
+      --cors-allowed-origins "https://mlflow.${DOMINIO}"
+
+  api:
+    ports: !reset []
+
+  gestor:
+    ports: !reset []
+
+  parque:
+    environment:
+      PARQUE_DIA_S: ${PARQUE_DIA_S:-60}
+
+  pipeline:
+    environment:
+      PIPELINE_RETREINO_DIAS: ${PIPELINE_RETREINO_DIAS:-36500}
+
+  simulador:
+    environment:
+      SIM_INCLUIR_P01: ${SIM_INCLUIR_P01:-1}
+
+  caddy:
+    image: caddy:2.8-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO:?defina DOMINIO no applications/.env}
+      USUARIO_DEMO: ${USUARIO_DEMO:-g17}
+      SENHA_HASH: ${SENHA_HASH:?defina SENHA_HASH no applications/.env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+    depends_on:
+      - gestor
+      - api
+      - mlflow
+      - mosquitto
+    restart: unless-stopped
+
+volumes:
+  caddy_dados:
+  caddy_config:

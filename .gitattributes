@@ -6,3 +6,5 @@
 applications/ml/models/*.csv text eol=lf
 applications/ml/data/processed/*.csv text eol=lf
 applications/ml/data/processed/*.json text eol=lf
+*.sh eol=lf
+applications/deploy/Caddyfile eol=lf

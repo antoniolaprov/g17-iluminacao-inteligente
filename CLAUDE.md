@@ -23,6 +23,9 @@ frentes no mesmo repositório:
    (simulador e calibração), [`applications/ml/README.md`](applications/ml/README.md) e
    [`docs/AUDITORIA_ML.md`](docs/AUDITORIA_ML.md) (rubrica de ML da disciplina).
 4. [`README.md`](README.md): visão geral para humanos.
+5. Se a pessoa quer **aprender a rodar e entender** o projeto, ou **ensaiar a apresentação**: guie-a por
+   [`docs/TUTORIAL_INICIANTE.md`](docs/TUTORIAL_INICIANTE.md) e depois por
+   [`docs/ROTEIRO_APRESENTACAO_TECNICA.md`](docs/ROTEIRO_APRESENTACAO_TECNICA.md), em linguagem simples.
 
 ## Branch e sincronização
 

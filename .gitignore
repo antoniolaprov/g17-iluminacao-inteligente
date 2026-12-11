@@ -26,3 +26,6 @@ applications/ml/data/simulado/*
 # Modelo do detector de anomalias: ~5 MB (o LOF guarda os vizinhos) e é retreinado sozinho pelo serviço
 # "anomalia" a cada 2.000 leituras novas (e treinado na hora se o arquivo não existir)
 applications/ml/models/modelo_anomalia.joblib
+
+# Deploy: cópia do histórico do MLflow para o servidor (gerada pelo exportar_mlflow.bat)
+applications/deploy/mlflow_dados.tgz

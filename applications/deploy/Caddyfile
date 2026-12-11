@@ -1,0 +1,32 @@
+# Porta de entrada da central na nuvem (usado pelo docker-compose.nuvem.yml).
+# O Caddy pede sozinho os certificados HTTPS (Let's Encrypt) para cada endereço abaixo.
+# DOMINIO vem do applications/.env; com o IP do servidor, use <ip-com-traços>.sslip.io
+# (ex.: 203-0-113-5.sslip.io), que aponta para o IP sem precisar comprar domínio.
+
+# Endereço "puro": manda para o painel
+{$DOMINIO} {
+	redir https://painel.{$DOMINIO}{uri}
+}
+
+# Painel do gestor (Streamlit): público, só leitura
+painel.{$DOMINIO} {
+	reverse_proxy gestor:8501
+}
+
+# API, dashboard da maquete (/maquete) e MQTT por WebSocket (/mqtt): com senha
+api.{$DOMINIO} {
+	basic_auth {
+		{$USUARIO_DEMO} {$SENHA_HASH}
+	}
+	@mqtt path /mqtt
+	reverse_proxy @mqtt mosquitto:9001
+	reverse_proxy api:8000
+}
+
+# MLflow: com senha (a interface permite apagar treinos)
+mlflow.{$DOMINIO} {
+	basic_auth {
+		{$USUARIO_DEMO} {$SENHA_HASH}
+	}
+	reverse_proxy mlflow:5000
+}

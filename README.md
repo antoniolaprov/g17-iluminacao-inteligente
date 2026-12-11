@@ -39,6 +39,8 @@ passo a passo de cada serviço estão em [`applications/README.md`](applications
 | [`docs/CONTEXTO_PARA_IA.md`](docs/CONTEXTO_PARA_IA.md) | Documento técnico completo (também serve de contexto para assistentes de IA) |
 | [`docs/O_QUE_FALTA.md`](docs/O_QUE_FALTA.md) | O que ainda falta fazer, com critério de pronto |
 | [`docs/AUDITORIA_ML.md`](docs/AUDITORIA_ML.md) | Entregáveis de ML da disciplina e guia para a banca |
+| [`docs/TUTORIAL_INICIANTE.md`](docs/TUTORIAL_INICIANTE.md) | Tutorial para quem não programou: instalar, ligar, entender cada parte mexendo, glossário e teste |
+| [`docs/DEPLOY_NUVEM.md`](docs/DEPLOY_NUVEM.md) | Deploy num servidor na nuvem (link público com HTTPS): criar a máquina, rodar o instalador, conferir |
 | [`docs/ROTEIRO_APRESENTACAO_TECNICA.md`](docs/ROTEIRO_APRESENTACAO_TECNICA.md) | Roteiro simples para mostrar a parte técnica ao professor (o que abrir, o que falar, perguntas prováveis) |
 | [`docs/testes_wokwi.md`](docs/testes_wokwi.md) | Registro dos testes no simulador Wokwi |
 | [`schematics/`](schematics/) | Ligações da maquete e circuito do Wokwi |
