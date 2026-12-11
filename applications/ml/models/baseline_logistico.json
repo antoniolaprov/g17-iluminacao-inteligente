@@ -1,0 +1,68 @@
+{
+  "gerado_em": "2026-12-10T23:56:28",
+  "modelo": "regressao_logistica (StandardScaler + LogisticRegression, class_weight=balanced)",
+  "limiar_f1": 0.8744,
+  "metricas": {
+    "val_pr_auc": 0.0528,
+    "val_roc_auc": 0.7787,
+    "val_precision_at_k": 0.0847,
+    "val_recall_at_k": 0.163,
+    "val_taxa_positivos": 0.011,
+    "val_brier": 0.1842,
+    "val_brier_skill_score": -15.901,
+    "val_f1": 0.1108,
+    "teste_pr_auc": 0.0694,
+    "teste_roc_auc": 0.7715,
+    "teste_precision_at_k": 0.0775,
+    "teste_recall_at_k": 0.1497,
+    "teste_taxa_positivos": 0.0111,
+    "teste_brier": 0.1952,
+    "teste_brier_skill_score": -16.7463,
+    "teste_f1": 0.1063
+  },
+  "comparacao_teste_pr_auc": {
+    "xgboost_calibrado": 0.0599,
+    "regressao_logistica": 0.0694,
+    "regra_horas_acumuladas": 0.0202,
+    "aleatorio_estratificado": 0.0111
+  },
+  "comparacao_validacao_pr_auc": {
+    "xgboost_calibrado": 0.0725,
+    "regressao_logistica": 0.0528,
+    "regra_horas_acumuladas": 0.0327
+  },
+  "comparacao_teste_roc_auc": {
+    "modelo em produção (XGBoost calibrado)": 0.7675,
+    "baseline: regressão logística": 0.7715,
+    "baseline: regra de horas acumuladas": 0.6364
+  },
+  "matrizes_confusao_teste": {
+    "XGBoost calibrado": {
+      "limiar": 0.0557,
+      "vp": 215,
+      "fp": 2192,
+      "fn": 1520,
+      "vn": 152079
+    },
+    "Regressão logística": {
+      "limiar": 0.8744,
+      "vp": 260,
+      "fp": 2897,
+      "fn": 1475,
+      "vn": 151374
+    }
+  },
+  "coeficientes_top10": {
+    "cintilando_7d": 0.4567,
+    "ripple_max_7d": 0.4532,
+    "dias_cintilando_30d": -0.306,
+    "horas_efetivas_est": 0.2612,
+    "horas_acumuladas": 0.2309,
+    "fator_arrhenius_30d": 0.2141,
+    "ripple_7d": 0.2022,
+    "carga_rel_7d": -0.1653,
+    "surtos_30d": -0.1635,
+    "ciclos_acumulados": -0.1447
+  },
+  "origem_dados": "banco"
+}

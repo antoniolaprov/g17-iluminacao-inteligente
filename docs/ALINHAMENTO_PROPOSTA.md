@@ -37,7 +37,7 @@ que tinha virado um modelo de risco por bairro com os chamados da Emlurb. Esse m
 
 | Verificação | Resultado |
 |---|---|
-| Testes automáticos (`applications/tests/`) | 95 passando (09/12), incluindo o teste de segurança da dimerização; também no GitHub Actions a cada push |
+| Testes automáticos (`applications/tests/`) | 97 passando (11/12), incluindo o teste de segurança da dimerização; também no GitHub Actions a cada push |
 | Fluxo ao vivo no Docker | parque → MQTT → ingestor → PostgreSQL → pipeline → API → painel do gestor, rodando |
 | DAGs no Airflow | `g17_falha_14d` (validar → prever → priorizar → dimerizar), `g17_falha_14d_treino` (garantir histórico → treinar → rodar pipeline) e `g17_risco_bairro` (com a nova tarefa `treinar_anomalia`): runs verdes |
 | Modelo de falha (teste) | Modelo retreinado em 09/12 com 28 atributos (2 físicos), ~1 milhão de leituras e 3 parques extras no treino: XGBoost com PR-AUC de 0,073 (calibrado: 0,060), contra 0,020 da melhor regra e 0,011 do aleatório; ROC-AUC de 0,77; Brier de 0,011. Em 6 treinos, a PR-AUC de teste variou de 0,045 a 0,098, sempre acima dos baselines |

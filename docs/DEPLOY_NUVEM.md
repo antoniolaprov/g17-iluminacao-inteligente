@@ -15,13 +15,15 @@ instalação, que roda sozinha.
 | `https://api.<seu-endereço>/docs` | API (FastAPI) | Sim |
 | `https://api.<seu-endereço>/maquete?broker=wss://api.<seu-endereço>/mqtt` | Dashboard da maquete, ao vivo | Sim |
 | `https://mlflow.<seu-endereço>` | MLflow (treinos e métricas) | Sim, porque a tela permite apagar treinos |
+| `https://airflow.<seu-endereço>` | Airflow (DAGs do pipeline) | Sim: login próprio do Airflow (usuário `admin`) |
 
 O instalador cria `<seu-endereço>` sozinho a partir do IP do servidor, com o **sslip.io**. Por exemplo,
 para o IP `203.0.113.5` fica `203-0-113-5.sslip.io`. Não precisa comprar domínio. O HTTPS (cadeado) é
 automático.
 
 Na nuvem, **o P01 é simulado** (`SIM_INCLUIR_P01=1`): a maquete física fala com o Mosquitto do seu PC,
-não com o servidor. O Airflow também não sobe na nuvem, porque o pipeline já roda em laço sozinho.
+não com o servidor. O Airflow sobe junto, com o DAG `g17_falha_14d` ligado (o DAG de treino semanal
+fica pausado, porque retreinar leva cerca de 1 hora).
 
 ## Passo 1: criar a máquina (é você quem faz)
 
@@ -99,6 +101,12 @@ Para levar o histórico (faça **antes** do passo 3):
 
    Guarde essa senha. Ela é sorteada pelo instalador e **não fica no Git**.
 
+   A senha do Airflow (usuário `admin`) é gerada por ele mesmo:
+
+   ```bash
+   cd /opt/g17/applications && sudo docker compose exec airflow cat standalone_admin_password.txt
+   ```
+
 O painel fica vazio nos primeiros ~5 minutos, enquanto o parque gera 900 dias de histórico. Depois
 disso, um dia simulado passa a cada 60 segundos.
 
@@ -123,7 +131,7 @@ Todos rodam dentro de `/opt/g17/applications`:
 
 ```bash
 cd /opt/g17/applications
-alias dc='sudo docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim'
+alias dc='sudo docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim --profile airflow'
 dc ps                    # o que está rodando
 dc logs -f pipeline      # acompanhar o pipeline (ctrl+c para sair)
 dc restart gestor        # reiniciar o painel

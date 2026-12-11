@@ -1,10 +1,10 @@
 # Ajustes para rodar a central num servidor na nuvem (deploy). Use junto com o docker-compose.yml:
 #
-#   docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim --profile airflow up -d --build
 #
 # O que muda em relação ao PC:
 # - nenhuma porta dos serviços fica aberta na internet; só o Caddy (80/443), que serve tudo com
-#   HTTPS automático (Let's Encrypt) em painel.<DOMINIO>, api.<DOMINIO> e mlflow.<DOMINIO>;
+#   HTTPS automático (Let's Encrypt) em painel, api, mlflow e airflow.<DOMINIO>;
 # - o painel do gestor é público; a API, o dashboard da maquete, o MQTT (WebSocket) e o MLflow
 #   pedem usuário e senha (USUARIO_DEMO / SENHA_HASH no .env);
 # - o parque avança 1 dia a cada 60 s (no PC são 30 s) e o pipeline não retreina sozinho: num
@@ -42,6 +42,14 @@ services:
   simulador:
     environment:
       SIM_INCLUIR_P01: ${SIM_INCLUIR_P01:-1}
+
+  # Airflow (profile "airflow"): fica em https://airflow.<DOMINIO>, com o login do próprio Airflow
+  # (usuário admin; a senha é gerada na 1ª vez e o instalador mostra onde ler)
+  airflow:
+    ports: !reset []
+    environment:
+      AIRFLOW__WEBSERVER__ENABLE_PROXY_FIX: "True"
+      AIRFLOW__WEBSERVER__BASE_URL: https://airflow.${DOMINIO}
 
   caddy:
     image: caddy:2.8-alpine

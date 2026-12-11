@@ -1,7 +1,7 @@
 # Plano de Machine Learning (Grupo 17)
 
 Guia para quem vai desenvolver a parte de machine learning do **Poste de Iluminação Pública Inteligente**.
-Leia junto com o [README](README.md), que explica o projeto, e com o [contexto completo](docs/CONTEXTO_PARA_IA.md),
+Leia junto com a [visão geral](docs/VISAO_GERAL.md), que explica o projeto, e com o [contexto completo](docs/CONTEXTO_PARA_IA.md),
 que tem todos os detalhes técnicos e pode ser entregue para uma IA de apoio.
 
 > **Implementado em 25/11 (noite):** `treinar.py` (comparação + MLflow + Model Registry), `api.py`

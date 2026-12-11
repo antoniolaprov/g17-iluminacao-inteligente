@@ -165,7 +165,7 @@ modelo nunca vê o futuro."
 
 ## 6. Qualidade (se sobrar tempo)
 
-- "Temos **95 testes automáticos** que rodam no **GitHub Actions** a cada envio de código."
+- "Temos **97 testes automáticos** que rodam no **GitHub Actions** a cada envio de código."
 - "O teste mais importante é o da dimerização: se alguma regra de segurança for violada, ele falha."
 
 ---

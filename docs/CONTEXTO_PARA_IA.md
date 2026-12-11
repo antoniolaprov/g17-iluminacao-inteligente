@@ -163,7 +163,7 @@ luminária.
 | **Proposta:** notebook do modelo de falha (EDA, limpeza, comparação, curvas, robustez) | **Pronto** | `applications/ml/notebooks/03_falha_14d.ipynb` |
 | **Prova de impacto:** manutenção preditiva × aleatória × reativa | **Pronto** (28/11, refeito em 09/12): −51% de noites de rua escura com 10 trocas por quinzena (aleatória com o mesmo esforço: −18%); com troca imperfeita, −41% a −34% | `applications/ml/src/avaliar_manutencao.py`, aba Impacto do painel |
 | **Explicação das previsões** ("por que este risco") | **Pronto** (28/11): contribuições SHAP do próprio XGBoost em linguagem simples | `applications/ml/src/explicar_falha.py`, aba Luminária do painel |
-| Testes automáticos (pytest) | **Prontos**: 95 testes, rodando também no GitHub Actions a cada push | `applications/tests/`, `.github/workflows/testes.yml` |
+| Testes automáticos (pytest) | **Prontos**: 97 testes, rodando também no GitHub Actions a cada push | `applications/tests/`, `.github/workflows/testes.yml` |
 | Relatório CSBC | **Não começado** (escrito pelo grupo) | `docs/` |
 
 ---

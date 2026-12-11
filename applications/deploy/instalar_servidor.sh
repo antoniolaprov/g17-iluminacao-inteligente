@@ -40,9 +40,9 @@ fi
 systemctl enable --now docker >/dev/null
 docker compose version
 
-passo "3/8 Memória: swap de 4 GB se a máquina tiver menos de 8 GB"
+passo "3/8 Memória: swap de 4 GB (o Airflow e o pipeline juntos passam de 8 GB nos picos)"
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
-if [ "$MEM_MB" -lt 7500 ] && ! swapon --show | grep -q /swapfile; then
+if ! swapon --show | grep -q /swapfile; then
   fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
   grep -q /swapfile /etc/fstab || echo "/swapfile none swap sw 0 0" >> /etc/fstab
   echo "swap criado (RAM: ${MEM_MB} MB)"
@@ -52,14 +52,19 @@ fi
 
 passo "4/8 Código do projeto em ${PASTA}"
 if [ -d "${PASTA}/.git" ]; then
+  # o servidor só roda o código: fica igual ao GitHub (modelos retreinados aqui são gerados de novo;
+  # o .env e os volumes do Docker ficam fora do Git e não são tocados)
   git -C "${PASTA}" fetch -q origin "${BRANCH}"
-  git -C "${PASTA}" checkout -q "${BRANCH}"
-  git -C "${PASTA}" pull -q --ff-only origin "${BRANCH}"
+  git -C "${PASTA}" checkout -q -f -B "${BRANCH}" "origin/${BRANCH}"
 else
   git clone -q --branch "${BRANCH}" "${REPO}" "${PASTA}"
 fi
 cd "${PASTA}/applications"
 git log --oneline -1
+# os serviços gravam modelos e bancos como root, e o Airflow roda com outro usuário (50000):
+# todos precisam conseguir regravar essas pastas
+mkdir -p backend/dados
+chmod -R a+rwX ml/models ml/data backend/dados
 
 passo "5/8 Configuração (applications/.env, fora do Git)"
 if [ ! -f .env ]; then
@@ -88,7 +93,7 @@ else
 fi
 DOMINIO=$(grep -E '^DOMINIO=' .env | cut -d= -f2)
 
-dc() { docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim "$@"; }
+dc() { docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim --profile airflow "$@"; }
 
 passo "6/8 Histórico do MLflow"
 VOLUME=g17-central_mlflow_dados
@@ -150,10 +155,12 @@ Painel do gestor (público):  https://painel.${DOMINIO}
 Dashboard da maquete:        https://api.${DOMINIO}/maquete?broker=wss://api.${DOMINIO}/mqtt
 API (documentação):          https://api.${DOMINIO}/docs
 MLflow:                      https://mlflow.${DOMINIO}
+Airflow:                     https://airflow.${DOMINIO}  (usuário admin; senha: veja abaixo)
 Usuário e senha da API, maquete e MLflow: sudo cat ${ARQ_SENHA}
+Senha do Airflow: cd ${PASTA}/applications && sudo docker compose exec airflow cat standalone_admin_password.txt
 
 O HTTPS pode levar 1 ou 2 minutos para ficar pronto. O painel fica vazio nos primeiros ~5 minutos,
 enquanto o parque gera o histórico. Para ver os logs: cd ${PASTA}/applications && sudo docker compose logs -f
-Para desligar: cd ${PASTA}/applications && sudo docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim down
+Para desligar: cd ${PASTA}/applications && sudo docker compose -f docker-compose.yml -f docker-compose.nuvem.yml --profile sim --profile airflow down
 =========================================
 EOF
