@@ -109,6 +109,21 @@ Tudo sobe com **um comando** do Docker Compose (entregável 8).
 
 ---
 
+## Notebooks (o raciocínio por trás dos números)
+
+Os notebooks são o caderno de laboratório do projeto: código, gráficos e a explicação de cada decisão
+no mesmo arquivo. **Todos estão salvos já executados**, então abrem no GitHub com os gráficos, sem
+instalar nem rodar nada.
+
+| Notebook | O que mostra | Entregáveis |
+|---|---|---|
+| ⭐ [`03_falha_14d.ipynb`](applications/ml/notebooks/03_falha_14d.ipynb) | **O modelo principal (falha em 14 dias), de ponta a ponta:** o parque simulado e a coerência com a Emlurb (1), a limpeza feita pelo Airflow (2), o que muda antes de uma falha (3), a divisão temporal e a comparação dos modelos (4), as curvas precisão × recall e de calibração (5), o baseline de regressão logística com a curva ROC e a matriz de confusão (5.1), a robustez a premissas diferentes (6), a leitura crítica (7), a prova de impacto da manutenção preditiva contra a reativa (8), a explicação de cada previsão (9) e o teto do problema, com o teste em 5 parques novos (10) | 2, 3, 4, 5 e 6 |
+| [`01_exploracao.ipynb`](applications/ml/notebooks/01_exploracao.ipynb) | **EDA dos dados reais da Emlurb** (chamados de iluminação no Recife): limpeza e qualidade dos dados, chamados por mês e por bairro, tipo de lâmpada e percentual de LED, balanço das classes e a decisão do alvo | 2 |
+| [`02_modelo.ipynb`](applications/ml/notebooks/02_modelo.ipynb) | **Resultados do modelo complementar** (chamados por bairro no mês seguinte): os 7 candidatos comparados, o erro na validação e no teste, a estabilidade temporal e o previsto × real por bairro | 4 e 6 |
+| [`04_zonas_prioritarias.ipynb`](applications/ml/notebooks/04_zonas_prioritarias.ipynb) | **Perfis de demanda por bairro:** agrupamento (k-means, com a escolha de k) por quantidade de postes e de chamados, e a taxa por 1.000 postes, para priorizar regiões | Complementar |
+
+---
+
 ## Os 10 entregáveis
 
 ### 1. Infraestrutura inicial: dataset bootstrap, MQTT e persistência
