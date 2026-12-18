@@ -3,7 +3,7 @@
 **Avaliação de Machine Learning (Entregáveis CC) · Prof. Diego** · CESAR School
 
 Este README é o guia para avaliar a solução. Ele segue a ordem dos **10 entregáveis de ML** e, para
-cada um, diz o que foi feito, **onde ver funcionando (online)** e **onde está no código**.
+cada um, diz o que foi feito, **onde ver funcionando** e **onde está no código**.
 
 > **O problema:** uma luminária pública queimada deixa a rua escura até alguém reclamar. A solução
 > prevê, para cada luminária, a **chance de ela falhar nos próximos 14 dias**, prioriza a manutenção
@@ -20,45 +20,43 @@ cada um, diz o que foi feito, **onde ver funcionando (online)** e **onde está n
 
 ---
 
-## Acesso ao sistema no ar (nada para instalar)
+## Como rodar o sistema
 
-A arquitetura completa roda num servidor na nuvem (DigitalOcean), ligada 24 h, com HTTPS.
+> **O servidor na nuvem foi desligado em 17/12/2026, depois da avaliação.** De 11/12 a 17/12, a
+> arquitetura completa ficou no ar numa máquina da DigitalOcean, com HTTPS. Agora ela roda no
+> computador, com o **mesmo Docker Compose**. O código do deploy continua no repositório
+> ([`docs/DEPLOY_NUVEM.md`](docs/DEPLOY_NUVEM.md)) para subir de novo quando for preciso.
 
-### Login da avaliação
+**Sem instalar nada:** o README, os 4 [notebooks](#notebooks-o-raciocínio-por-trás-dos-números) (já
+executados, com os gráficos) e o código abrem direto no GitHub.
 
-| | |
-|---|---|
-| **Usuário** | `avaliacao` |
-| **Senha** | `rFAtf7C12dTR` |
+**Para ver funcionando** (precisa do [Docker Desktop](https://www.docker.com/products/docker-desktop/)):
 
-O mesmo usuário e a mesma senha valem para **todos** os serviços que pedem login:
+1. Abra o Docker Desktop e espere ele ficar pronto.
+2. No Windows, dê dois cliques em **`INICIAR_DEMO.bat`**, na raiz do projeto. Ele pergunta se a placa
+   ESP32 está ligada: sem a placa, responda **N**, e o computador simula o poste P01.
+   Em outro sistema: `cd applications` e `docker compose --profile sim up -d --build`.
+3. Para o Airflow, que é mais pesado (cerca de 3 GB na primeira vez):
+   `cd applications` e `docker compose --profile airflow up -d --build`.
 
-| Serviço | Link | Como entrar |
+Na primeira vez, o Docker instala as bibliotecas e o simulador gera 900 dias de histórico, o que leva
+cerca de 20 minutos. Depois, os serviços ficam nestes endereços:
+
+| Serviço | Endereço | Login |
 |---|---|---|
-| **Dashboard do gestor** (Streamlit + mapa) | https://painel.143-198-30-75.sslip.io | Aberto, sem login |
-| **Airflow** (orquestração do pipeline) | https://airflow.143-198-30-75.sslip.io | Tela de login do Airflow |
-| **MLflow** (experimentos e métricas) | https://mlflow.143-198-30-75.sslip.io | Janela de login do navegador |
-| **API** (FastAPI, documentação interativa) | https://api.143-198-30-75.sslip.io/docs | Janela de login do navegador |
-| **Dashboard da maquete** (MQTT em tempo real) | https://api.143-198-30-75.sslip.io/maquete?broker=wss://api.143-198-30-75.sslip.io/mqtt | Janela de login do navegador |
+| **Dashboard do gestor** (Streamlit + mapa) | http://localhost:8501 | Sem login |
+| **Dashboard da maquete** (MQTT em tempo real) | http://localhost:8000/maquete?broker=ws://localhost:9001 | Sem login |
+| **API** (FastAPI, documentação interativa) | http://localhost:8000/docs | Sem login |
+| **MLflow** (experimentos e métricas) | http://localhost:5000 | Sem login |
+| **Airflow** (orquestração do pipeline) | http://localhost:8080 | Usuário `admin`; a senha aparece com `docker compose exec airflow cat standalone_admin_password.txt` |
 
-**Sobre a conta:**
+**Com o sistema ligado:**
 
-- a conta é **só para a avaliação**, porque o repositório é público;
-- no **Airflow**, ela vê tudo e pode **disparar e acompanhar os DAGs** (papel "User"), mas não mexe em
-  configurações;
-- no **MLflow**, ela vê todos os experimentos, mas **apagar e restaurar estão bloqueados** para
-  proteger os treinos.
-
-**Se o navegador não mostrar a janela de login**, abra o link numa aba anônima. A janela é a do
-próprio navegador (MLflow, API e maquete), e não uma página do site.
-
-**No servidor:**
-
-- o parque simulado avança **1 dia a cada 60 segundos**;
+- o parque simulado avança **1 dia a cada 30 segundos**;
 - a cada dia novo, o pipeline consome a telemetria, prevê a falha, prioriza e planeja a dimerização;
-- o DAG `g17_falha_14d` roda sozinho a cada hora no Airflow;
-- o poste da maquete (P01) aparece **simulado**, porque a placa ESP32 física é mostrada ao vivo na
-  apresentação.
+- o DAG `g17_falha_14d` roda a cada hora no Airflow;
+- o poste P01 é a placa ESP32 da maquete (resposta **S** no `INICIAR_DEMO.bat`) ou, sem ela, um
+  poste simulado.
 
 ### Como verificar cada requisito (checklist)
 
@@ -71,7 +69,7 @@ próprio navegador (MLflow, API e maquete), e não uma página do site.
 | 5 | Otimização de hiperparâmetros | **MLflow** → `falha_14d` → runs `tuning_xgboost` e `tuning_random_forest` | Cada tentativa do Optuna, com os parâmetros testados e a PR-AUC média ± desvio |
 | 6 | Validação cruzada + overfitting + generalização | Aba **Modelo** do painel ("Quão bom o modelo é de verdade?"); notebook 03, seções 6 e 10 | A validação walk-forward, a robustez e o resultado em 5 parques nunca vistos, comparado com o teto (oráculo) |
 | 7 | Integração com dados novos | Painel: a **data de referência** muda a cada minuto; **API** → `GET /previsoes` → *Try it out* | Previsões novas a cada dia simulado que chega pelo MQTT |
-| 8 | Docker Compose (um comando) | [`applications/docker-compose.yml`](applications/docker-compose.yml) | 14 serviços, que sobem com um único comando (o próprio servidor no ar é a prova) |
+| 8 | Docker Compose (um comando) | [`applications/docker-compose.yml`](applications/docker-compose.yml) | 14 serviços, que sobem com um único comando (o mesmo Compose rodou no servidor da nuvem de 11/12 a 17/12) |
 | 9 | Dashboard integrado | **Painel** (7 abas) e **dashboard da maquete** | Indicadores, as inferências do modelo no mapa e na lista, e o monitoramento em execução |
 | 10 | Apresentação completa | Esta página e a **Mostra TechDesign (12/12)** | A arquitetura de ponta a ponta, as decisões técnicas e as limitações (seções abaixo) |
 
@@ -135,7 +133,7 @@ instalar nem rodar nada.
 | | |
 |---|---|
 | **O que fizemos** | **Dataset bootstrap:** um simulador gera um parque de **500 luminárias com 900 dias de histórico**. Ele inclui tensão, corrente, ondulação (ripple), temperatura, horas de uso, ciclos, surtos e cintilação, com degradação física (L70, Arrhenius, falha do driver). A taxa de falha simulada é de **2,46% ao mês**, contra **2,39%** nos chamados reais da Emlurb. **Aquisição:** o simulador publica cada leitura por **MQTT** (`g17/luminaria/<id>/telemetria`), o `ingestor` recebe e **persiste no PostgreSQL**. **Sistema embarcado físico:** o ESP32 da maquete publica em `g17/poste/<id>/telemetria`, e o `coletor` grava em SQLite |
-| **Ver online** | Dashboard da maquete (mensagens MQTT chegando ao vivo) e aba **Operação** do painel |
+| **Ver funcionando** | Dashboard da maquete (mensagens MQTT chegando ao vivo) e aba **Operação** do painel |
 | **Código** | [`simulador/parque.py`](applications/simulador/parque.py), [`premissas_parque.json`](applications/simulador/premissas_parque.json), [`backend/ingestor_parque.py`](applications/backend/ingestor_parque.py), [`backend/coletor.py`](applications/backend/coletor.py), firmware [`sketch.ino`](esp32-esp8266/poste_g17/sketch.ino) |
 | **Decisões** | **Simulador:** a proposta pede telemetria elétrica e térmica, que não existe em dados abertos; as premissas e fontes estão em [`docs/PREMISSAS_SIMULADOR.md`](docs/PREMISSAS_SIMULADOR.md). **PostgreSQL:** guarda o volume do parque (mais de 1 milhão de leituras) e é consultado pelo pipeline e pela API |
 
@@ -144,7 +142,7 @@ instalar nem rodar nada.
 | | |
 |---|---|
 | **O que fizemos** | **3 DAGs:** `g17_falha_14d` (horário: validar → prever → priorizar → dimerizar), `g17_falha_14d_treino` (semanal: garantir histórico → treinar → rodar pipeline) e `g17_risco_bairro` (modelo complementar com dados reais). **Preparação:** remove duplicatas; troca leituras impossíveis (ex.: temperatura de −40 °C, tensão 0) por ausente; preenche lacunas curtas (até 2 leituras) com a última leitura válida da mesma luminária e descarta o resto; gera um relatório de qualidade. Depois constrói **28 atributos** usando só o passado (janelas de 7, 30 e 90 dias), com o mês codificado em seno/cosseno (encoding cíclico) e padronização (`StandardScaler`) no modelo linear |
-| **Ver online** | **Airflow:** grafo e histórico de execuções dos DAGs |
+| **Ver funcionando** | **Airflow:** grafo e histórico de execuções dos DAGs |
 | **EDA** | [`03_falha_14d.ipynb`](applications/ml/notebooks/03_falha_14d.ipynb), seções 1 a 3 (coerência com a Emlurb, limpeza, atributos e rótulo); [`01_exploracao.ipynb`](applications/ml/notebooks/01_exploracao.ipynb) (EDA dos chamados reais: limpeza, nulos, encoding, sazonalidade) |
 | **Código** | [`ml/dags/falha_dag.py`](applications/ml/dags/falha_dag.py), [`ml/src/parque_features.py`](applications/ml/src/parque_features.py) (`limpar_telemetria`, `construir_features`) |
 | **Decisões** | **Atributos só com o passado:** evita vazamento do futuro. **Encoding cíclico do mês:** dezembro fica perto de janeiro. **Árvores sem padronização:** não precisam; ela só entra no modelo linear |
@@ -154,7 +152,7 @@ instalar nem rodar nada.
 | | |
 |---|---|
 | **O que fizemos** | **4 baselines:** **regressão logística** (padronizada, com peso para a classe rara), duas regras simples da proposta (maior horas de uso = maior risco; maior temperatura em 7 dias = maior risco) e um classificador aleatório estratificado. A logística tem PR-AUC de **0,053 na validação** e **0,069 no teste** |
-| **Ver online** | MLflow → `falha_14d` → run `baseline_regressao_logistica`: parâmetros, métricas e artefatos (curva ROC, matriz de confusão e o modelo salvo) |
+| **Ver funcionando** | MLflow → `falha_14d` → run `baseline_regressao_logistica`: parâmetros, métricas e artefatos (curva ROC, matriz de confusão e o modelo salvo) |
 | **Código** | [`ml/src/baseline_logistico.py`](applications/ml/src/baseline_logistico.py), regras em [`ml/src/treinar_falha.py`](applications/ml/src/treinar_falha.py) |
 | **Decisões** | **Regressão logística:** é o classificador mais simples que devolve probabilidade e é interpretável (um coeficiente por atributo). **Regras:** mostram se o ML ganha de um critério que um gestor usaria sem modelo. **Aleatório:** é o piso, e a PR-AUC dele é igual à taxa de falhas (1,1%) |
 
@@ -185,7 +183,7 @@ Todos foram comparados na **mesma divisão temporal**:
 |---|---|
 | **O que fizemos** | **Optuna** (otimização bayesiana, amostrador TPE) para Random Forest e XGBoost, maximizando a **PR-AUC média em validação walk-forward de 5 dobras** |
 | **Parâmetros avaliados** | **XGBoost:** `n_estimators` (100–500), `max_depth` (2–7), `learning_rate` (0,01–0,2, log), `subsample`, `colsample_bytree`, `min_child_weight` e `reg_lambda`. **Random Forest:** `n_estimators` (100–300), `max_depth` (4–12), `min_samples_leaf` (5–60) e `max_features` |
-| **Ver online** | MLflow → `falha_14d`: cada tentativa é uma run filha (`tuning_xgboost`, `tuning_random_forest`), com os parâmetros e a PR-AUC média ± desvio das dobras |
+| **Ver funcionando** | MLflow → `falha_14d`: cada tentativa é uma run filha (`tuning_xgboost`, `tuning_random_forest`), com os parâmetros e a PR-AUC média ± desvio das dobras |
 | **Código** | [`ml/src/treinar_falha.py`](applications/ml/src/treinar_falha.py) (`espaco`, `otimizar`) |
 | **Decisões** | **Optuna em vez de Grid Search:** o espaço tem 7 dimensões contínuas, e a busca bayesiana encontra boas regiões com poucas tentativas (cada uma treina 5 modelos em ~1 milhão de linhas). **Complementar:** o modelo de bairro usa **Grid Search** (33 combinações, também no MLflow) |
 
@@ -198,7 +196,7 @@ Todos foram comparados na **mesma divisão temporal**:
 | **Estabilidade** | Desvio da PR-AUC entre as dobras registrado no MLflow. Em 6 treinos feitos ao longo do projeto, a PR-AUC de teste variou de 0,045 a 0,098, sempre acima dos baselines |
 | **Overfitting** | Validação × teste próximos no XGBoost (0,069 × 0,073), enquanto a logística oscila mais (0,053 × 0,069). Treino com amostragem de negativos e calibração feita em dados que o modelo não viu |
 | **Generalização** | **5 parques simulados que o modelo nunca viu:** PR-AUC de 0,052 ± 0,011, contra 0,077 de um **oráculo** que conhece o risco verdadeiro. O modelo alcança **62% do ganho possível** sobre o acaso. **Robustez** com premissas alteradas (noites mais quentes, surtos em dobro, lote mais irregular): PR-AUC de 0,036 a 0,071, mantendo 62% a 67% do teto |
-| **Ver online** | Aba **Modelo** do painel: "Quão bom o modelo é de verdade?" |
+| **Ver funcionando** | Aba **Modelo** do painel: "Quão bom o modelo é de verdade?" |
 | **Código** | [`ml/src/treinar_falha.py`](applications/ml/src/treinar_falha.py) (`folds_walk_forward`, `dividir`, `robustez`), [`ml/src/avaliar_generalizacao.py`](applications/ml/src/avaliar_generalizacao.py) |
 
 ### 7. Integração do modelo ao pipeline (dados novos → inferência)
@@ -206,9 +204,9 @@ Todos foram comparados na **mesma divisão temporal**:
 | | |
 |---|---|
 | **O que fizemos** | **A cada dia novo** que chega pelo MQTT, o serviço `pipeline`, e também o DAG horário do Airflow: valida a telemetria, calcula os atributos, **prevê a chance de falha das 500 luminárias com o modelo validado**, prioriza com o CPTED, planeja a dimerização e **publica o comando de potência** de volta aos postes pelo MQTT (`g17/poste/<id>/comando`). **Na maquete:** o detector de anomalias (LOF) pontua a telemetria nova dos postes, e o modelo de rota prevê para qual lado da rua em Y o pedestre vai |
-| **Ver online** | **Dashboard:** a data de referência e as previsões mudam a cada minuto. **API:** `/previsoes`, `/prioridades`, `/dimerizacao`, `/luminarias/L106/explicacao` |
+| **Ver funcionando** | **Dashboard:** a data de referência e as previsões mudam a cada minuto. **API:** `/previsoes`, `/prioridades`, `/dimerizacao`, `/luminarias/L106/explicacao` |
 | **Código** | [`ml/src/pipeline_parque.py`](applications/ml/src/pipeline_parque.py), [`ml/src/anomalia_telemetria.py`](applications/ml/src/anomalia_telemetria.py), [`ml/src/prever_rota.py`](applications/ml/src/prever_rota.py) |
-| **Evidência** | Log do servidor: `[prever] 498 luminárias pontuadas, 6 acima do limiar 0.056` e `[dimerizar] 6000 comandos, 0 violações (APROVADO); economia 27.24%` |
+| **Evidência** | Log do servidor na nuvem (11/12): `[prever] 498 luminárias pontuadas, 6 acima do limiar 0.056` e `[dimerizar] 6000 comandos, 0 violações (APROVADO); economia 27.24%` |
 
 ### 8. Conteinerização com Docker Compose (um comando)
 
@@ -216,7 +214,7 @@ Todos foram comparados na **mesma divisão temporal**:
 |---|---|
 | **O que fizemos** | **14 serviços num único `docker-compose.yml`:** Mosquitto (broker MQTT), PostgreSQL, Airflow, MLflow, API (FastAPI), dashboard (Streamlit), simulador do parque, ingestor, coletor, pipeline, anomalias, rota, simulador de postes e um Caddy (HTTPS, só no deploy) |
 | **Um comando** | `cd applications`, depois `docker compose --profile sim --profile airflow up -d --build`. No Windows, dois cliques em `INICIAR_DEMO.bat` |
-| **Deploy** | O mesmo Compose roda no servidor da nuvem (seção "Acesso ao sistema no ar"), com o ajuste [`docker-compose.nuvem.yml`](applications/docker-compose.nuvem.yml) e o instalador [`deploy/instalar_servidor.sh`](applications/deploy/instalar_servidor.sh). Guia em [`docs/DEPLOY_NUVEM.md`](docs/DEPLOY_NUVEM.md) |
+| **Deploy** | O mesmo Compose rodou num servidor da nuvem de 11/12 a 17/12/2026 (desligado depois da avaliação), com o ajuste [`docker-compose.nuvem.yml`](applications/docker-compose.nuvem.yml) e o instalador [`deploy/instalar_servidor.sh`](applications/deploy/instalar_servidor.sh). Guia em [`docs/DEPLOY_NUVEM.md`](docs/DEPLOY_NUVEM.md) |
 | **Código** | [`applications/docker-compose.yml`](applications/docker-compose.yml), [`applications/Dockerfile`](applications/Dockerfile), [`applications/airflow/Dockerfile`](applications/airflow/Dockerfile) |
 
 ### 9. Dashboard integrado
@@ -232,7 +230,7 @@ Todos foram comparados na **mesma divisão temporal**:
 
 O funcionamento integrado é mostrado ao vivo na **Mostra TechDesign (12/12)**: a placa ESP32 publica
 por MQTT, o pipeline consome e prevê, e o dashboard mostra o resultado. Fora da Mostra, toda a
-arquitetura pode ser vista pelos links da seção "Acesso ao sistema no ar".
+arquitetura sobe no computador (seção "Como rodar o sistema").
 
 **Principais decisões técnicas:**
 
